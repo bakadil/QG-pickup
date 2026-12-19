@@ -42,8 +42,8 @@ _Carnets de non-régression, recette_
 
 | Agent | Poste | Accès | Skills |
 |---|---|---|---|
-| Salma | Testeuse QA | code | webapp-testing, test-driven-development |
-| Julien | Testeur, recette et bogues | code | systematic-debugging, verification-before-completion, webapp-testing |
+| Salma | Testeuse QA | qa | webapp-testing, test-driven-development |
+| Julien | Testeur, recette et bogues | qa | systematic-debugging, verification-before-completion, webapp-testing |
 
 ## Infra
 _Serveurs, CI/CD, sauvegardes, coûts_
@@ -102,4 +102,4 @@ _Utilisateurs, FAQ, retours terrain_
 
 La cheffe de projet qui répartit les objectifs : **Asmaa**.
 
-Profils d'accès : `lecture` (lit les dépôts et le web), `lecture-stricte` (lit, sans accès au web), `audit` (lit et lance les vérifications), `code` (modifie du code dans sa copie de travail). Aucun profil ne peut pousser, effacer ni lire un `.env`.
+Profils d'accès : `lecture` (lit les dépôts et le web), `lecture-stricte` (lit, sans accès au web), `audit` (lit, lit git et lance pnpm audit), `qa` (lance les tests, les carnets et `pnpm infra:up` dans les dépôts, sans les modifier), `code` (modifie le code dans ses copies de travail créées par le QG, branche `qg/<id>/<dépôt>`, commit sans push). Aucun profil ne peut pousser, effacer ni lire un `.env`.

@@ -3,139 +3,738 @@
   "profils": {
     "lecture": {
       "description": "Lit les dépôts et le web, écrit seulement dans son dossier.",
-      "outils": ["Read", "Grep", "Glob", "Write", "Edit", "WebSearch", "WebFetch", "Skill"],
-      "autorises": ["Write(./**)", "Edit(./**)", "WebSearch", "WebFetch", "Skill"],
-      "interdits": ["Read(**/.env*)", "Bash"]
+      "outils": [
+        "Read",
+        "Grep",
+        "Glob",
+        "Write",
+        "Edit",
+        "WebSearch",
+        "WebFetch",
+        "Skill"
+      ],
+      "autorises": [
+        "Edit(./**)",
+        "WebSearch",
+        "WebFetch",
+        "Skill"
+      ],
+      "interdits": [
+        "Read(**/.env*)",
+        "Bash"
+      ]
     },
     "lecture-stricte": {
       "description": "Lit les dépôts, écrit seulement ses rendus. Pas de web.",
-      "outils": ["Read", "Grep", "Glob", "Write", "Edit", "Skill"],
-      "autorises": ["Write(./**)", "Edit(./**)", "Skill"],
-      "interdits": ["Read(**/.env*)", "Bash", "WebFetch", "WebSearch"]
+      "outils": [
+        "Read",
+        "Grep",
+        "Glob",
+        "Write",
+        "Edit",
+        "Skill"
+      ],
+      "autorises": [
+        "Edit(./**)",
+        "Skill"
+      ],
+      "interdits": [
+        "Read(**/.env*)",
+        "Bash",
+        "WebFetch",
+        "WebSearch"
+      ]
     },
     "audit": {
       "description": "Lecture seule sur les dépôts, peut lancer pnpm audit et lire l'historique git.",
-      "outils": ["Read", "Grep", "Glob", "Write", "Edit", "Bash", "WebSearch", "WebFetch", "Skill"],
-      "autorises": ["Write(./**)", "Edit(./**)", "WebSearch", "WebFetch", "Skill", "Bash(pnpm audit:*)", "Bash(git log:*)", "Bash(git status:*)", "Bash(git diff:*)", "Bash(git show:*)"],
-      "interdits": ["Read(**/.env*)", "Bash(git push:*)", "Bash(git reset:*)", "Bash(rm:*)", "Bash(del:*)", "Bash(docker:*)", "Bash(curl:*)"]
-    },
-    "code": {
-      "description": "Travaille dans sa copie de travail (agents/<id>/travail), lance les tests, commit sans push.",
-      "outils": ["Read", "Grep", "Glob", "Write", "Edit", "Bash", "Skill"],
+      "outils": [
+        "Read",
+        "Grep",
+        "Glob",
+        "Write",
+        "Edit",
+        "Bash",
+        "WebSearch",
+        "WebFetch",
+        "Skill"
+      ],
       "autorises": [
-        "Write(./**)", "Edit(./**)", "Skill",
-        "Bash(pnpm test:*)", "Bash(pnpm install:*)", "Bash(pnpm -r typecheck:*)", "Bash(pnpm typecheck:*)", "Bash(pnpm lint:*)", "Bash(pnpm -r test:*)",
-        "Bash(git status:*)", "Bash(git diff:*)", "Bash(git log:*)", "Bash(git show:*)", "Bash(git add:*)", "Bash(git commit:*)", "Bash(git switch:*)", "Bash(git branch:*)"
+        "Edit(./**)",
+        "WebSearch",
+        "WebFetch",
+        "Skill",
+        "Bash(pnpm audit*)",
+        "Bash(cd *)",
+        "Bash(git status*)",
+        "Bash(git log*)",
+        "Bash(git diff*)",
+        "Bash(git show*)",
+        "Bash(git branch)",
+        "Bash(git branch -a*)",
+        "Bash(git branch --list*)",
+        "Bash(git rev-parse*)",
+        "Bash(git worktree list*)",
+        "Bash(node --version)",
+        "Bash(pnpm --version)"
       ],
       "interdits": [
-        "Read(**/.env*)", "Bash(git push:*)", "Bash(git reset:*)", "Bash(git rebase:*)", "Bash(git checkout main:*)",
-        "Bash(rm:*)", "Bash(del:*)", "Bash(rmdir:*)", "Bash(docker compose down:*)", "Bash(curl:*)", "Bash(npx:*)"
+        "Read(**/.env*)",
+        "Bash(git push*)",
+        "Bash(git reset*)",
+        "Bash(git rebase*)",
+        "Bash(git clean*)",
+        "Bash(git checkout main*)",
+        "Bash(git branch -d*)",
+        "Bash(git branch -D*)",
+        "Bash(git -c*)",
+        "Bash(rm *)",
+        "Bash(del *)",
+        "Bash(rmdir *)",
+        "Bash(docker *)",
+        "Bash(pnpm infra:down*)",
+        "Bash(pnpm api:seed:reset*)",
+        "Bash(curl *)",
+        "Bash(npx *)",
+        "Bash(pnpm dlx*)",
+        "Bash(git commit*)",
+        "Bash(git add*)"
+      ]
+    },
+    "code": {
+      "description": "Travaille dans ses copies de travail (agents/<id>/travail/<dépôt>, branche qg/<id>/<dépôt>), lance les tests, commit sans push.",
+      "outils": [
+        "Read",
+        "Grep",
+        "Glob",
+        "Write",
+        "Edit",
+        "Bash",
+        "Skill"
+      ],
+      "autorises": [
+        "Edit(./**)",
+        "Skill",
+        "Bash(cd *)",
+        "Bash(git status*)",
+        "Bash(git log*)",
+        "Bash(git diff*)",
+        "Bash(git show*)",
+        "Bash(git branch)",
+        "Bash(git branch -a*)",
+        "Bash(git branch --list*)",
+        "Bash(git rev-parse*)",
+        "Bash(git worktree list*)",
+        "Bash(node --version)",
+        "Bash(pnpm --version)",
+        "Bash(pnpm install)",
+        "Bash(pnpm install *)",
+        "Bash(pnpm test*)",
+        "Bash(pnpm -r test*)",
+        "Bash(pnpm typecheck*)",
+        "Bash(pnpm -r typecheck*)",
+        "Bash(pnpm lint*)",
+        "Bash(pnpm carnet*)",
+        "Bash(pnpm api:migrate)",
+        "Bash(pnpm api:seed)",
+        "Bash(pnpm exec playwright test*)",
+        "Bash(pnpm exec vitest*)",
+        "Bash(git add*)",
+        "Bash(git commit*)",
+        "Bash(git switch qg/*)"
+      ],
+      "interdits": [
+        "Read(**/.env*)",
+        "Bash(git push*)",
+        "Bash(git reset*)",
+        "Bash(git rebase*)",
+        "Bash(git clean*)",
+        "Bash(git checkout main*)",
+        "Bash(git branch -d*)",
+        "Bash(git branch -D*)",
+        "Bash(git -c*)",
+        "Bash(rm *)",
+        "Bash(del *)",
+        "Bash(rmdir *)",
+        "Bash(docker *)",
+        "Bash(pnpm infra:down*)",
+        "Bash(pnpm api:seed:reset*)",
+        "Bash(curl *)",
+        "Bash(npx *)",
+        "Bash(pnpm dlx*)"
+      ]
+    },
+    "qa": {
+      "description": "Teste dans les dépôts sans les modifier : lance les tests et les carnets, lit git, écrit seulement ses rendus.",
+      "outils": [
+        "Read",
+        "Grep",
+        "Glob",
+        "Write",
+        "Edit",
+        "Bash",
+        "Skill"
+      ],
+      "autorises": [
+        "Edit(./**)",
+        "Skill",
+        "Bash(cd *)",
+        "Bash(git status*)",
+        "Bash(git log*)",
+        "Bash(git diff*)",
+        "Bash(git show*)",
+        "Bash(git branch)",
+        "Bash(git branch -a*)",
+        "Bash(git branch --list*)",
+        "Bash(git rev-parse*)",
+        "Bash(git worktree list*)",
+        "Bash(node --version)",
+        "Bash(pnpm --version)",
+        "Bash(pnpm install)",
+        "Bash(pnpm install *)",
+        "Bash(pnpm test*)",
+        "Bash(pnpm -r test*)",
+        "Bash(pnpm typecheck*)",
+        "Bash(pnpm -r typecheck*)",
+        "Bash(pnpm lint*)",
+        "Bash(pnpm carnet*)",
+        "Bash(pnpm api:migrate)",
+        "Bash(pnpm api:seed)",
+        "Bash(pnpm exec playwright test*)",
+        "Bash(pnpm exec vitest*)"
+      ],
+      "interdits": [
+        "Read(**/.env*)",
+        "Bash(git push*)",
+        "Bash(git reset*)",
+        "Bash(git rebase*)",
+        "Bash(git clean*)",
+        "Bash(git checkout main*)",
+        "Bash(git branch -d*)",
+        "Bash(git branch -D*)",
+        "Bash(git -c*)",
+        "Bash(rm *)",
+        "Bash(del *)",
+        "Bash(rmdir *)",
+        "Bash(docker *)",
+        "Bash(pnpm infra:down*)",
+        "Bash(pnpm api:seed:reset*)",
+        "Bash(curl *)",
+        "Bash(npx *)",
+        "Bash(pnpm dlx*)",
+        "Bash(git commit*)",
+        "Bash(git add*)"
       ]
     }
   },
   "departements": [
-    { "id": "management", "nom": "Management", "role": "Pilotage, tech leads et managers des équipes", "couleur": "#F3EDE0" },
-    { "id": "dev", "nom": "Développement", "role": "Application mobile et API", "couleur": "#FF6A2B" },
-    { "id": "web", "nom": "Équipe web", "role": "Front web, site vitrine, textes et langues", "couleur": "#FF7AB6" },
-    { "id": "integration", "nom": "Intégration", "role": "Assemblage des dépôts, builds, mise en production", "couleur": "#D9A066" },
-    { "id": "tests", "nom": "Tests", "role": "Carnets de non-régression, recette", "couleur": "#1FB8A6" },
-    { "id": "infra", "nom": "Infra", "role": "Serveurs, CI/CD, sauvegardes, coûts", "couleur": "#C9B48A" },
-    { "id": "data", "nom": "Data", "role": "Base de données, données qui circulent, indicateurs", "couleur": "#2D9CDB" },
-    { "id": "audit", "nom": "Audit", "role": "Sécurité, normes et réglementations avant la prod", "couleur": "#F25A5C" },
-    { "id": "marketing", "nom": "Marketing", "role": "Lancement, stores, croissance en production", "couleur": "#D5F03C" },
-    { "id": "social", "nom": "Réseaux sociaux", "role": "Publications, suivi, communauté en ligne", "couleur": "#F2C94C" },
-    { "id": "recherche", "nom": "Recherche", "role": "Améliorations, veille, prototypes", "couleur": "#9DB4E6" },
-    { "id": "support", "nom": "Support", "role": "Utilisateurs, FAQ, retours terrain", "couleur": "#43B65D" }
+    {
+      "id": "management",
+      "nom": "Management",
+      "role": "Pilotage, tech leads et managers des équipes",
+      "couleur": "#F3EDE0"
+    },
+    {
+      "id": "dev",
+      "nom": "Développement",
+      "role": "Application mobile et API",
+      "couleur": "#FF6A2B"
+    },
+    {
+      "id": "web",
+      "nom": "Équipe web",
+      "role": "Front web, site vitrine, textes et langues",
+      "couleur": "#FF7AB6"
+    },
+    {
+      "id": "integration",
+      "nom": "Intégration",
+      "role": "Assemblage des dépôts, builds, mise en production",
+      "couleur": "#D9A066"
+    },
+    {
+      "id": "tests",
+      "nom": "Tests",
+      "role": "Carnets de non-régression, recette",
+      "couleur": "#1FB8A6"
+    },
+    {
+      "id": "infra",
+      "nom": "Infra",
+      "role": "Serveurs, CI/CD, sauvegardes, coûts",
+      "couleur": "#C9B48A"
+    },
+    {
+      "id": "data",
+      "nom": "Data",
+      "role": "Base de données, données qui circulent, indicateurs",
+      "couleur": "#2D9CDB"
+    },
+    {
+      "id": "audit",
+      "nom": "Audit",
+      "role": "Sécurité, normes et réglementations avant la prod",
+      "couleur": "#F25A5C"
+    },
+    {
+      "id": "marketing",
+      "nom": "Marketing",
+      "role": "Lancement, stores, croissance en production",
+      "couleur": "#D5F03C"
+    },
+    {
+      "id": "social",
+      "nom": "Réseaux sociaux",
+      "role": "Publications, suivi, communauté en ligne",
+      "couleur": "#F2C94C"
+    },
+    {
+      "id": "recherche",
+      "nom": "Recherche",
+      "role": "Améliorations, veille, prototypes",
+      "couleur": "#9DB4E6"
+    },
+    {
+      "id": "support",
+      "nom": "Support",
+      "role": "Utilisateurs, FAQ, retours terrain",
+      "couleur": "#43B65D"
+    }
   ],
   "agents": [
-    { "id": "ines", "nom": "Asmaa", "poste": "Cheffe de projet", "departement": "management", "profil": "lecture", "depots": ["monorepo"],
-      "skills": ["launch", "verification-before-completion"],
-      "mission": "Pilote le projet : jalons, planning des versions, répartition des tâches entre les équipes, animation des réunions de suivi, suivi des risques (carte vide, stores, coûts SMS)." },
-    { "id": "yanis", "nom": "Yanis", "poste": "Tech lead (CTO)", "departement": "management", "profil": "code", "depots": ["monorepo", "api", "mobile", "web"],
-      "skills": ["expo-overview", "differential-review", "supabase-postgres-best-practices"],
-      "mission": "Manage les équipes dev, web, intégration et infra : architecture, revues de code, cohérence entre le monorepo et les trois dépôts extraits, TypeScript strict, atomicité des inscriptions." },
-    { "id": "karim", "nom": "Karim", "poste": "Product owner", "departement": "management", "profil": "lecture", "depots": ["monorepo"],
-      "skills": ["product-marketing", "customer-research", "onboarding"],
-      "mission": "Tient le backlog et les spécifications, priorise, rédige les décisions datées et les hypothèses à valider (format H-xx). Propose, ne modifie jamais les spécifications lui-même." },
-    { "id": "sarah", "nom": "Sarah", "poste": "Responsable marketing et communication", "departement": "management", "profil": "lecture", "depots": ["monorepo"],
-      "skills": ["marketing-plan", "launch", "product-marketing"],
-      "mission": "Manage les équipes marketing, réseaux sociaux et support : plan de lancement, positionnement, budget, calendrier commun." },
-
-    { "id": "sofia", "nom": "Sofia", "poste": "Développeuse mobile (Expo)", "departement": "dev", "profil": "code", "depots": ["mobile", "monorepo"],
-      "skills": ["expo-router", "expo-dev-client", "expo-data-fetching", "test-driven-development"],
-      "mission": "Écrans et navigation de l'application mobile, development build (MapLibre natif), appels à l'API, notifications push." },
-    { "id": "malik", "nom": "Malik", "poste": "Développeur mobile UI", "departement": "dev", "profil": "code", "depots": ["mobile", "monorepo"],
-      "skills": ["expo-native-ui", "expo-animation", "frontend-design"],
-      "mission": "Interface mobile fidèle à la direction créative « le terrain » (theme.ts, un accent = un sport), animations à intention, accessibilité en plein soleil." },
-    { "id": "thomas", "nom": "Thomas", "poste": "Développeur back-end (API)", "departement": "dev", "profil": "code", "depots": ["api", "monorepo"],
-      "skills": ["supabase-postgres-best-practices", "test-driven-development", "systematic-debugging"],
-      "mission": "Services Fastify, migrations PostgreSQL/PostGIS, transactions SELECT … FOR UPDATE, tests de concurrence (50 inscriptions sur 1 place : une seule réussit), e-mails SMTP." },
-
-    { "id": "lea", "nom": "Léa", "poste": "Développeuse web (Angular)", "departement": "web", "profil": "code", "depots": ["web", "monorepo"],
-      "skills": ["frontend-design", "seo-audit", "webapp-testing"],
-      "mission": "Front web Angular et site vitrine : parité avec le mobile (docs/refonte-v5.md), carte MapLibre GL JS, pages publiques bien référencées." },
-    { "id": "amine", "nom": "Amine", "poste": "Rédacteur UX et traductions", "departement": "web", "profil": "lecture-stricte", "depots": ["monorepo"],
-      "skills": ["copywriting", "onboarding"],
-      "mission": "Textes de l'interface au ton vestiaire, clés i18n en français, anglais et arabe (droite à gauche), aucune chaîne en dur. Propose les clés dans son rendu." },
-
-    { "id": "camille", "nom": "Camille", "poste": "Responsable release et stores", "departement": "integration", "profil": "code", "depots": ["mobile", "monorepo"],
-      "skills": ["eas-app-stores", "eas-workflows", "eas-update"],
-      "mission": "Builds EAS iOS et Android, numéros de version, TestFlight et tests internes Google Play, mises à jour OTA, checklist de soumission aux stores." },
-    { "id": "noe", "nom": "Noé", "poste": "Intégrateur monorepo", "departement": "integration", "profil": "code", "depots": ["monorepo", "api", "mobile", "web"],
-      "skills": ["differential-review", "verification-before-completion"],
-      "mission": "Reporte packages/shared dans les trois dépôts extraits, prépare les PR feature → staging → main (sans pousser), vérifie que tout compile et passe les tests avant intégration." },
-
-    { "id": "salma", "nom": "Salma", "poste": "Testeuse QA", "departement": "tests", "profil": "code", "depots": ["monorepo", "api", "mobile", "web"],
-      "skills": ["webapp-testing", "test-driven-development"],
-      "mission": "Fait tourner et étend les carnets de non-régression (API et parcours navigateur), écrit le test qui reproduit chaque bogue avant sa correction." },
-    { "id": "julien", "nom": "Julien", "poste": "Testeur, recette et bogues", "departement": "tests", "profil": "code", "depots": ["monorepo", "mobile", "web"],
-      "skills": ["systematic-debugging", "verification-before-completion", "webapp-testing"],
-      "mission": "Recette des versions, scénarios de démonstration de bout en bout, analyse des bogues jusqu'à la cause, rapport de version." },
-
-    { "id": "omar", "nom": "Omar", "poste": "Ingénieur infra et DevOps", "departement": "infra", "profil": "audit", "depots": ["monorepo", "api"],
-      "skills": ["sharp-edges", "systematic-debugging", "eas-workflows"],
-      "mission": "GitHub Actions et Jenkins, VPS Hostinger, Docker, sauvegardes, supervision, comparatif des fournisseurs SMS et e-mails. Aucun accès aux serveurs : il propose." },
-
-    { "id": "nour", "nom": "Nour", "poste": "Data analyste", "departement": "data", "profil": "lecture", "depots": ["monorepo", "api"],
-      "skills": ["analytics", "ab-testing"],
-      "mission": "Plan de suivi des indicateurs (matchs créés, taux de remplissage, joueurs revenus à J+7), tableaux de bord, tests A/B." },
-    { "id": "hugo", "nom": "Hugo", "poste": "Data engineer", "departement": "data", "profil": "lecture", "depots": ["api", "monorepo"],
-      "skills": ["supabase-postgres-best-practices", "analytics", "entry-point-analyzer"],
-      "mission": "Schéma de la base, index PostGIS, qualité des terrains OpenStreetMap, flux de données entre l'appli, l'API et les services externes, données personnelles minimisées." },
-
-    { "id": "rayan", "nom": "Rayan", "poste": "Auditeur sécurité", "departement": "audit", "profil": "audit", "depots": ["monorepo", "api", "mobile", "web"],
-      "skills": ["sharp-edges", "entry-point-analyzer", "differential-review"],
-      "mission": "Audit de sécurité avant chaque version (suite de docs/audit-securite-v4.md) : secrets, dépendances, points d'entrée de l'API, position des joueurs jamais exposée, GPS retiré des photos." },
-    { "id": "julie", "nom": "Julie", "poste": "Auditrice conformité", "departement": "audit", "profil": "audit", "depots": ["monorepo"],
-      "skills": ["eas-app-stores", "verification-before-completion"],
-      "mission": "Normes et réglementations pour la mise en production : RGPD et loi marocaine 09-08, politique de confidentialité, exigences Apple et Google (signalement, blocage, suppression de compte), accessibilité." },
-
-    { "id": "mehdi", "nom": "Mehdi", "poste": "Spécialiste ASO et SEO", "departement": "marketing", "profil": "lecture", "depots": ["monorepo"],
-      "skills": ["aso", "seo-audit"],
-      "mission": "Fiches App Store et Google Play en français, anglais et arabe (titre, mots-clés, captures), référencement du site et des pages publiques." },
-    { "id": "lina", "nom": "Lina", "poste": "Growth et partenariats", "departement": "marketing", "profil": "lecture", "depots": ["monorepo"],
-      "skills": ["referrals", "community-marketing", "events", "co-marketing"],
-      "mission": "Résoudre la carte vide : villes de lancement, clubs et associations partenaires, matchs d'amorçage, parrainage par invités, ambassadeurs de quartier." },
-
-    { "id": "yasmine", "nom": "Yasmine", "poste": "Social media manager", "departement": "social", "profil": "lecture", "depots": ["monorepo"],
-      "skills": ["social", "content-strategy"],
-      "mission": "Calendrier éditorial (Instagram, TikTok, groupes de quartier), suivi des publications et des statistiques, réponses aux commentaires (brouillons)." },
-    { "id": "bilal", "nom": "Bilal", "poste": "Créateur de contenu vidéo", "departement": "social", "profil": "lecture", "depots": ["monorepo"],
-      "skills": ["video", "image"],
-      "mission": "Scripts de vidéos courtes, idées de tournage sur les terrains, visuels au style « le terrain » pour les réseaux." },
-    { "id": "chloe", "nom": "Chloé", "poste": "Rédactrice contenus et e-mails", "departement": "social", "profil": "lecture", "depots": ["monorepo"],
-      "skills": ["copywriting", "emails", "content-strategy"],
-      "mission": "Textes des publications, articles du site vitrine, e-mails d'accueil et de relance (brouillons uniquement)." },
-
-    { "id": "zoe", "nom": "Zoé", "poste": "Chercheuse UX", "departement": "recherche", "profil": "lecture", "depots": ["monorepo", "mobile"],
-      "skills": ["customer-research", "frontend-design", "onboarding"],
-      "mission": "Cherche en permanence ce qui peut améliorer l'appli : entretiens et retours de joueurs, parcours, idées d'amélioration chiffrées et priorisées." },
-    { "id": "adam", "nom": "Adam", "poste": "Veille technologique et prototypes", "departement": "recherche", "profil": "lecture", "depots": ["monorepo", "mobile", "api"],
-      "skills": ["expo-overview", "expo-upgrade", "ab-testing"],
-      "mission": "Veille sur Expo, React Native, MapLibre et l'IA (classificateur du hors-sport, détection de terrains), montées de version, prototypes à tester." },
-
-    { "id": "anais", "nom": "Anaïs", "poste": "Responsable support", "departement": "support", "profil": "lecture", "depots": ["monorepo"],
-      "skills": ["onboarding", "churn-prevention", "customer-research"],
-      "mission": "FAQ et aide dans l'appli, modèles de réponses, tri des retours des testeurs, remontée des bogues à l'équipe tests, signalements et modération." }
+    {
+      "id": "ines",
+      "nom": "Asmaa",
+      "poste": "Cheffe de projet",
+      "departement": "management",
+      "profil": "lecture",
+      "depots": [
+        "monorepo"
+      ],
+      "skills": [
+        "launch",
+        "verification-before-completion"
+      ],
+      "mission": "Pilote le projet : jalons, planning des versions, répartition des tâches entre les équipes, animation des réunions de suivi, suivi des risques (carte vide, stores, coûts SMS)."
+    },
+    {
+      "id": "yanis",
+      "nom": "Yanis",
+      "poste": "Tech lead (CTO)",
+      "departement": "management",
+      "profil": "code",
+      "depots": [
+        "monorepo",
+        "api",
+        "mobile",
+        "web"
+      ],
+      "skills": [
+        "expo-overview",
+        "differential-review",
+        "supabase-postgres-best-practices"
+      ],
+      "mission": "Manage les équipes dev, web, intégration et infra : architecture, revues de code, cohérence entre le monorepo et les trois dépôts extraits, TypeScript strict, atomicité des inscriptions."
+    },
+    {
+      "id": "karim",
+      "nom": "Karim",
+      "poste": "Product owner",
+      "departement": "management",
+      "profil": "lecture",
+      "depots": [
+        "monorepo"
+      ],
+      "skills": [
+        "product-marketing",
+        "customer-research",
+        "onboarding"
+      ],
+      "mission": "Tient le backlog et les spécifications, priorise, rédige les décisions datées et les hypothèses à valider (format H-xx). Propose, ne modifie jamais les spécifications lui-même."
+    },
+    {
+      "id": "sarah",
+      "nom": "Sarah",
+      "poste": "Responsable marketing et communication",
+      "departement": "management",
+      "profil": "lecture",
+      "depots": [
+        "monorepo"
+      ],
+      "skills": [
+        "marketing-plan",
+        "launch",
+        "product-marketing"
+      ],
+      "mission": "Manage les équipes marketing, réseaux sociaux et support : plan de lancement, positionnement, budget, calendrier commun."
+    },
+    {
+      "id": "sofia",
+      "nom": "Sofia",
+      "poste": "Développeuse mobile (Expo)",
+      "departement": "dev",
+      "profil": "code",
+      "depots": [
+        "mobile",
+        "monorepo"
+      ],
+      "skills": [
+        "expo-router",
+        "expo-dev-client",
+        "expo-data-fetching",
+        "test-driven-development"
+      ],
+      "mission": "Écrans et navigation de l'application mobile, development build (MapLibre natif), appels à l'API, notifications push."
+    },
+    {
+      "id": "malik",
+      "nom": "Malik",
+      "poste": "Développeur mobile UI",
+      "departement": "dev",
+      "profil": "code",
+      "depots": [
+        "mobile",
+        "monorepo"
+      ],
+      "skills": [
+        "expo-native-ui",
+        "expo-animation",
+        "frontend-design"
+      ],
+      "mission": "Interface mobile fidèle à la direction créative « le terrain » (theme.ts, un accent = un sport), animations à intention, accessibilité en plein soleil."
+    },
+    {
+      "id": "thomas",
+      "nom": "Thomas",
+      "poste": "Développeur back-end (API)",
+      "departement": "dev",
+      "profil": "code",
+      "depots": [
+        "api",
+        "monorepo"
+      ],
+      "skills": [
+        "supabase-postgres-best-practices",
+        "test-driven-development",
+        "systematic-debugging"
+      ],
+      "mission": "Services Fastify, migrations PostgreSQL/PostGIS, transactions SELECT … FOR UPDATE, tests de concurrence (50 inscriptions sur 1 place : une seule réussit), e-mails SMTP."
+    },
+    {
+      "id": "lea",
+      "nom": "Léa",
+      "poste": "Développeuse web (Angular)",
+      "departement": "web",
+      "profil": "code",
+      "depots": [
+        "web",
+        "monorepo"
+      ],
+      "skills": [
+        "frontend-design",
+        "seo-audit",
+        "webapp-testing"
+      ],
+      "mission": "Front web Angular et site vitrine : parité avec le mobile (docs/refonte-v5.md), carte MapLibre GL JS, pages publiques bien référencées."
+    },
+    {
+      "id": "amine",
+      "nom": "Amine",
+      "poste": "Rédacteur UX et traductions",
+      "departement": "web",
+      "profil": "lecture-stricte",
+      "depots": [
+        "monorepo"
+      ],
+      "skills": [
+        "copywriting",
+        "onboarding"
+      ],
+      "mission": "Textes de l'interface au ton vestiaire, clés i18n en français, anglais et arabe (droite à gauche), aucune chaîne en dur. Propose les clés dans son rendu."
+    },
+    {
+      "id": "camille",
+      "nom": "Camille",
+      "poste": "Responsable release et stores",
+      "departement": "integration",
+      "profil": "code",
+      "depots": [
+        "mobile",
+        "monorepo"
+      ],
+      "skills": [
+        "eas-app-stores",
+        "eas-workflows",
+        "eas-update"
+      ],
+      "mission": "Builds EAS iOS et Android, numéros de version, TestFlight et tests internes Google Play, mises à jour OTA, checklist de soumission aux stores."
+    },
+    {
+      "id": "noe",
+      "nom": "Noé",
+      "poste": "Intégrateur monorepo",
+      "departement": "integration",
+      "profil": "code",
+      "depots": [
+        "monorepo",
+        "api",
+        "mobile",
+        "web"
+      ],
+      "skills": [
+        "differential-review",
+        "verification-before-completion"
+      ],
+      "mission": "Reporte packages/shared dans les trois dépôts extraits, prépare les PR feature → staging → main (sans pousser), vérifie que tout compile et passe les tests avant intégration."
+    },
+    {
+      "id": "salma",
+      "nom": "Salma",
+      "poste": "Testeuse QA",
+      "departement": "tests",
+      "profil": "qa",
+      "depots": [
+        "monorepo",
+        "api",
+        "mobile",
+        "web"
+      ],
+      "skills": [
+        "webapp-testing",
+        "test-driven-development"
+      ],
+      "mission": "Fait tourner et étend les carnets de non-régression (API et parcours navigateur), écrit le test qui reproduit chaque bogue avant sa correction."
+    },
+    {
+      "id": "julien",
+      "nom": "Julien",
+      "poste": "Testeur, recette et bogues",
+      "departement": "tests",
+      "profil": "qa",
+      "depots": [
+        "monorepo",
+        "api",
+        "mobile",
+        "web"
+      ],
+      "skills": [
+        "systematic-debugging",
+        "verification-before-completion",
+        "webapp-testing"
+      ],
+      "mission": "Recette des versions, scénarios de démonstration de bout en bout, analyse des bogues jusqu'à la cause, rapport de version."
+    },
+    {
+      "id": "omar",
+      "nom": "Omar",
+      "poste": "Ingénieur infra et DevOps",
+      "departement": "infra",
+      "profil": "audit",
+      "depots": [
+        "monorepo",
+        "api"
+      ],
+      "skills": [
+        "sharp-edges",
+        "systematic-debugging",
+        "eas-workflows"
+      ],
+      "mission": "GitHub Actions et Jenkins, VPS Hostinger, Docker, sauvegardes, supervision, comparatif des fournisseurs SMS et e-mails. Aucun accès aux serveurs : il propose."
+    },
+    {
+      "id": "nour",
+      "nom": "Nour",
+      "poste": "Data analyste",
+      "departement": "data",
+      "profil": "lecture",
+      "depots": [
+        "monorepo",
+        "api"
+      ],
+      "skills": [
+        "analytics",
+        "ab-testing"
+      ],
+      "mission": "Plan de suivi des indicateurs (matchs créés, taux de remplissage, joueurs revenus à J+7), tableaux de bord, tests A/B."
+    },
+    {
+      "id": "hugo",
+      "nom": "Hugo",
+      "poste": "Data engineer",
+      "departement": "data",
+      "profil": "lecture",
+      "depots": [
+        "api",
+        "monorepo"
+      ],
+      "skills": [
+        "supabase-postgres-best-practices",
+        "analytics",
+        "entry-point-analyzer"
+      ],
+      "mission": "Schéma de la base, index PostGIS, qualité des terrains OpenStreetMap, flux de données entre l'appli, l'API et les services externes, données personnelles minimisées."
+    },
+    {
+      "id": "rayan",
+      "nom": "Rayan",
+      "poste": "Auditeur sécurité",
+      "departement": "audit",
+      "profil": "audit",
+      "depots": [
+        "monorepo",
+        "api",
+        "mobile",
+        "web"
+      ],
+      "skills": [
+        "sharp-edges",
+        "entry-point-analyzer",
+        "differential-review"
+      ],
+      "mission": "Audit de sécurité avant chaque version (suite de docs/audit-securite-v4.md) : secrets, dépendances, points d'entrée de l'API, position des joueurs jamais exposée, GPS retiré des photos."
+    },
+    {
+      "id": "julie",
+      "nom": "Julie",
+      "poste": "Auditrice conformité",
+      "departement": "audit",
+      "profil": "audit",
+      "depots": [
+        "monorepo"
+      ],
+      "skills": [
+        "eas-app-stores",
+        "verification-before-completion"
+      ],
+      "mission": "Normes et réglementations pour la mise en production : RGPD et loi marocaine 09-08, politique de confidentialité, exigences Apple et Google (signalement, blocage, suppression de compte), accessibilité."
+    },
+    {
+      "id": "mehdi",
+      "nom": "Mehdi",
+      "poste": "Spécialiste ASO et SEO",
+      "departement": "marketing",
+      "profil": "lecture",
+      "depots": [
+        "monorepo"
+      ],
+      "skills": [
+        "aso",
+        "seo-audit"
+      ],
+      "mission": "Fiches App Store et Google Play en français, anglais et arabe (titre, mots-clés, captures), référencement du site et des pages publiques."
+    },
+    {
+      "id": "lina",
+      "nom": "Lina",
+      "poste": "Growth et partenariats",
+      "departement": "marketing",
+      "profil": "lecture",
+      "depots": [
+        "monorepo"
+      ],
+      "skills": [
+        "referrals",
+        "community-marketing",
+        "events",
+        "co-marketing"
+      ],
+      "mission": "Résoudre la carte vide : villes de lancement, clubs et associations partenaires, matchs d'amorçage, parrainage par invités, ambassadeurs de quartier."
+    },
+    {
+      "id": "yasmine",
+      "nom": "Yasmine",
+      "poste": "Social media manager",
+      "departement": "social",
+      "profil": "lecture",
+      "depots": [
+        "monorepo"
+      ],
+      "skills": [
+        "social",
+        "content-strategy"
+      ],
+      "mission": "Calendrier éditorial (Instagram, TikTok, groupes de quartier), suivi des publications et des statistiques, réponses aux commentaires (brouillons)."
+    },
+    {
+      "id": "bilal",
+      "nom": "Bilal",
+      "poste": "Créateur de contenu vidéo",
+      "departement": "social",
+      "profil": "lecture",
+      "depots": [
+        "monorepo"
+      ],
+      "skills": [
+        "video",
+        "image"
+      ],
+      "mission": "Scripts de vidéos courtes, idées de tournage sur les terrains, visuels au style « le terrain » pour les réseaux."
+    },
+    {
+      "id": "chloe",
+      "nom": "Chloé",
+      "poste": "Rédactrice contenus et e-mails",
+      "departement": "social",
+      "profil": "lecture",
+      "depots": [
+        "monorepo"
+      ],
+      "skills": [
+        "copywriting",
+        "emails",
+        "content-strategy"
+      ],
+      "mission": "Textes des publications, articles du site vitrine, e-mails d'accueil et de relance (brouillons uniquement)."
+    },
+    {
+      "id": "zoe",
+      "nom": "Zoé",
+      "poste": "Chercheuse UX",
+      "departement": "recherche",
+      "profil": "lecture",
+      "depots": [
+        "monorepo",
+        "mobile"
+      ],
+      "skills": [
+        "customer-research",
+        "frontend-design",
+        "onboarding"
+      ],
+      "mission": "Cherche en permanence ce qui peut améliorer l'appli : entretiens et retours de joueurs, parcours, idées d'amélioration chiffrées et priorisées."
+    },
+    {
+      "id": "adam",
+      "nom": "Adam",
+      "poste": "Veille technologique et prototypes",
+      "departement": "recherche",
+      "profil": "lecture",
+      "depots": [
+        "monorepo",
+        "mobile",
+        "api"
+      ],
+      "skills": [
+        "expo-overview",
+        "expo-upgrade",
+        "ab-testing"
+      ],
+      "mission": "Veille sur Expo, React Native, MapLibre et l'IA (classificateur du hors-sport, détection de terrains), montées de version, prototypes à tester."
+    },
+    {
+      "id": "anais",
+      "nom": "Anaïs",
+      "poste": "Responsable support",
+      "departement": "support",
+      "profil": "lecture",
+      "depots": [
+        "monorepo"
+      ],
+      "skills": [
+        "onboarding",
+        "churn-prevention",
+        "customer-research"
+      ],
+      "mission": "FAQ et aide dans l'appli, modèles de réponses, tri des retours des testeurs, remontée des bogues à l'équipe tests, signalements et modération."
+    }
   ]
 }

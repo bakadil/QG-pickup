@@ -7,6 +7,7 @@
   "plafondJourUSD": 10,
   "tachesSimultanees": 4,
   "tachesParMissionMax": 6,
+  "testeursInfraUp": true,
   "claude": "",
   "depots": {
     "monorepo": "C:\\chemin\\vers\\Pick-Up-Games",

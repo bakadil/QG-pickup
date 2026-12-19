@@ -40,6 +40,27 @@ function copierDossier(src, dst) {
     if (e.isDirectory()) copierDossier(s, d); else fs.copyFileSync(s, d);
   }
 }
+// Copies de travail : pour un profil « code », une copie git par dépôt dans agents/<id>/travail/<dépôt>,
+// sur la branche qg/<id>/<dépôt>, créée par le QG lui-même (jamais main ni une branche de version).
+function copiesDeTravail(a) {
+  if (a.profil !== 'code') return [];
+  const faites = [];
+  for (const d of a.depots ?? []) {
+    const depot = CONFIG.depots?.[d];
+    if (!depot || !fs.existsSync(path.join(depot, '.git'))) continue;
+    const dest = path.join(AGENTS_DIR, a.id, 'travail', d), branche = `qg/${a.id}/${d}`;
+    if (!fs.existsSync(dest)) {
+      try {
+        fs.mkdirSync(path.dirname(dest), { recursive: true });
+        let existe = true;
+        try { execFileSync('git', ['-C', depot, 'rev-parse', '--verify', '--quiet', `refs/heads/${branche}`], { stdio: 'ignore' }); } catch { existe = false; }
+        execFileSync('git', ['-C', depot, 'worktree', 'add', ...(existe ? [dest, branche] : ['-b', branche, dest])], { stdio: 'ignore', timeout: 120000 });
+      } catch (e) { console.log(`Copie de travail impossible pour ${a.nom} (${d}) : ${e.message.split('\n')[0]}`); continue; }
+    }
+    faites.push({ depot: d, chemin: dest, branche });
+  }
+  return faites;
+}
 function preparerAgent(a) {
   const dir = path.join(AGENTS_DIR, a.id);
   fs.mkdirSync(path.join(dir, 'rendus'), { recursive: true });
@@ -63,10 +84,19 @@ Ils sont dans ./.claude/skills/. Utilise-les quand la tâche s'y prête.
 ## Règles
 - Réponds en français, ton direct, vocabulaire de vestiaire.
 - Avant une tâche sur le code ou le produit, lis CLAUDE.md et docs/journal-des-decisions.md du dépôt (une décision récente remplace les autres documents). L'organigramme du QG est dans ../../EQUIPE.md.
-- Tu n'écris que dans ton dossier. Le code se modifie uniquement dans ./travail (copie de travail git sur une branche qg/${a.id}/…), jamais sur main, staging ni une branche de version.
+- Tu n'écris que dans ton dossier.${a.profil === 'code' ? ` Le code se modifie uniquement dans tes copies de travail ./travail/<dépôt> (branche qg/${a.id}/<dépôt>, créées par le QG), jamais sur main, staging ni une branche de version.` : ''}${a.profil === 'qa' ? ' Tu testes dans les dépôts d\'origine sans les modifier : tu lances les tests et les carnets, tu lis les résultats, tu écris ton rapport dans ./rendus/.' : ''}
 - Interdits : git push, réécrire l'historique, supprimer en masse, envoyer un e-mail ou un message, lire un fichier .env, écrire un secret.
 - Une règle métier non tranchée : propose une hypothèse (format H-xx), ne l'invente pas en silence.
 - Termine chaque tâche par un rendu ./rendus/AAAA-MM-JJ-sujet.md : fait, reste à faire, décisions pour Aba.
+
+## Tes dossiers
+${(a.depots ?? []).map((d) => `- ${d} : ${CONFIG.depots?.[d] && fs.existsSync(CONFIG.depots[d]) ? CONFIG.depots[d] : 'chemin non renseigné dans config.json'}`).join('\n') || '- aucun dépôt'}${a.profil === 'code' ? `\n- Tes copies de travail : ./travail/<dépôt>` : ''}
+
+## Commandes (sinon elles sont refusées, personne n'est là pour les approuver)
+- Une seule commande par appel Bash : pas de &&, ;, | ni de boucle.
+- Pour travailler dans un dépôt : lance d'abord \`cd <chemin du dépôt>\` seul, puis la commande (git status, pnpm test…) dans un second appel.
+- Pour chercher des fichiers, utilise Glob et Grep avec un chemin précis (pas tout le dépôt, évite node_modules), pas find ni ls -R.
+- Si un accès te manque, dis-le dans ton rendu (quelle commande, pourquoi) au lieu de tourner en rond.
 `);
   }
   for (const s of a.skills ?? []) {
@@ -128,8 +158,11 @@ const BASE = () => ['-p', '--model', CONFIG.modele || 'sonnet', '--permission-mo
 function argumentsTache(a) {
   const profil = EQUIPE.profils[a.profil];
   const connecteurs = CONFIG.connecteurs?.[a.id] ?? [];
+  const autorises = [...profil.autorises];
+  // Décision d'Aba (19/12) : les testeurs peuvent démarrer l'infra locale (jamais l'arrêter ni l'effacer).
+  if (a.profil === 'qa' && CONFIG.testeursInfraUp !== false) autorises.push('Bash(pnpm infra:up)');
   const args = [...BASE(), '--max-budget-usd', String(CONFIG.plafondTacheUSD ?? 2), '--tools', profil.outils.join(','),
-    '--allowedTools', ...profil.autorises, ...connecteurs];
+    '--allowedTools', ...autorises, ...connecteurs];
   if (profil.interdits.length) args.push('--disallowedTools', ...profil.interdits);
   if (!Array.isArray(connecteurs) || !connecteurs.length) args.push('--strict-mcp-config');
   for (const d of a.depots ?? []) {
@@ -246,6 +279,8 @@ function demarrerSuivantes() {
 function executer(t) {
   const a = agents.get(t.agent);
   t.etat = 'en jeu'; t.debut = new Date().toISOString(); t.journal = []; t.actions = 0; t.action = 'Lit la consigne';
+  const copies = copiesDeTravail(a);
+  if (copies.length) t.journal.push({ quoi: 'texte', texte: `Copies de travail prêtes : ${copies.map((c) => `travail/${c.depot} (branche ${c.branche})`).join(', ')}.`, heure: t.debut });
   const consigne = `${t.consigne}\n\n(Tâche ${t.id} confiée par Aba depuis le QG le ${new Date().toLocaleString('fr-FR')}. Termine par ton rendu dans ./rendus/.)
 
 Ta réponse finale se termine par une section « ## Résumé » de 3 à 6 lignes qui répond directement à la demande (verdict, chiffres clés, liens utiles). Si tu produis une capture d'écran, une image ou un fichier à montrer, enregistre-le dans ./rendus/ et cite son nom.`;
