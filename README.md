@@ -1,68 +1,58 @@
 # QG Pick'Up
 
-Le stade où travaille l'équipe d'agents de Pick'Up. Tout tourne sur ce PC : la page 3D, le petit serveur Node et les sessions Claude Code des agents.
+Le campus où travaille l'équipe d'agents de Pick'Up, organisée comme une vraie boîte tech web et mobile : 26 agents dans 12 équipes (management, développement, web, intégration, tests, infra, data, audit, marketing, réseaux sociaux, recherche, support). Le stade n'est que l'habillage. Tout tourne sur ton PC : la page 3D, un petit serveur Node et les sessions Claude Code des agents.
 
-## Lancer
+## Installer ou mettre à jour
 
-1. Il faut **Node.js 22 ou plus** (24 LTS conseillé) et **Claude Code** installé et connecté (`claude` doit répondre dans PowerShell).
-2. Dans l'Explorateur, ouvre `C:\QG-Pickup` et double-clique sur **`Ouvrir le QG.cmd`**. La première fois, il crée un raccourci **QG Pickup** sur ton bureau ; ensuite, ce raccourci suffit.
-3. Le navigateur s'ouvre sur http://127.0.0.1:4317. Laisse la fenêtre noire ouverte : la fermer arrête le QG.
+1. Il faut **Node.js 22 ou plus** (24 LTS conseillé), **Git** et **Claude Code** installé et connecté (`claude` doit répondre dans PowerShell).
+2. Première fois : `git clone https://github.com/bakadil/QG-pickup.git` puis double-clic sur **`Ouvrir le QG.cmd`**. Il crée `config.json` à partir de `config.exemple.json`, et un raccourci **QG Pickup** sur le bureau.
+3. Mise à jour : ferme la fenêtre noire du QG, puis `git pull` dans le dossier et relance. Ton `config.json` n'est pas dans Git : il est gardé tel quel.
+4. Renseigne les chemins des dépôts dans `config.json` → `depots` (doubles barres obliques, par exemple `"api": "C:\\Users\\toi\\code\\Pickup-API"`). Sans chemin, les agents ne voient pas le dépôt.
 
-Aucune dépendance à installer : Three.js est déjà dans `public/vendor/three` (version 0.170, licence MIT).
+Aucune dépendance à installer : Three.js est déjà dans `public/vendor/three` (0.170, licence MIT).
 
 ## Se servir du QG
 
-- **Donner une tâche** (bouton du tableau) :
-  - *Le Coach répartit* : tu écris un objectif (« préparer la bêta à Casablanca »). Le Coach propose une tâche par joueur concerné ; tu coches, tu corriges, puis tu lances.
-  - *À un joueur précis* : tu choisis le joueur et tu écris la consigne.
-  - En bas, la liste de toutes les tâches avec leur état, leur coût et leur journal.
-- **Réunion de suivi** (bouton du tableau, à tout moment) : toute l'équipe se retrouve au rond central. Le compte rendu donne, équipe par équipe, ce qui est fait, en cours, bloqué et le prochain pas, à partir des tâches et des rendus des 14 derniers jours. Il se termine par les décisions qui t'attendent et les tâches proposées. Tu peux préciser un sujet. Les comptes rendus sont gardés dans `donnees/reunions/`.
-- **Vue d'en haut** : glisser pour tourner, molette pour zoomer, clic sur un joueur pour ouvrir sa fiche (discuter ou lui confier une tâche).
-- **Descendre sur le terrain** : Z Q S D ou les flèches pour marcher, Maj pour courir, E pour parler au joueur en face, Échap pour remonter.
-- **La feuille de match** : la liste des 14 agents par pôle.
-- **Discuter** : une réponse rapide, sans outils ni enregistrement (0,25 $ au plus).
-- **Le tableau d'affichage** : tâches en jeu, tâches sur le banc (en attente), dépense du jour.
+- **La barre du bas** : tu écris (ou tu dictes avec **Micro**) un objectif pour toute l'équipe, ou une question à quelqu'un. Choisis la personne dans la liste, ou commence par `@prénom`. Sans personne choisie, Inès, la cheffe de projet, répartit l'objectif.
+- **Donner une tâche** : Inès propose une tâche par personne concernée ; tu coches, tu corriges, tu lances. Ou bien tu donnes directement une tâche à quelqu'un.
+- **Sur le campus** : chaque personne au travail tape au clavier, son écran s'allume, une barre au-dessus de sa tête montre son avancement en %, et une bulle dit ce qu'elle fait (« Lit … », « Modifie … », « Lance les tests »). Quand elle a fini, elle le dit et part à la buvette. De temps en temps, les autres font aussi une pause café puis reviennent.
+- **Réunion** : coche ou décoche les participants (raccourcis « Le management », « Tout le monde », « Personne ») : ils rejoignent la table de la salle de réunion ou retournent à leur poste. **Commencer la réunion** lance le tour de table : le compte rendu donne, équipe par équipe, ce qui est fait, en cours, bloqué et le prochain pas, puis les décisions qui t'attendent et des tâches proposées que tu peux lancer d'un clic. Comptes rendus gardés dans `donnees/reunions/`.
+- **Organigramme** : les équipes, les postes et les skills de chacun.
+- **Clic sur une personne** : sa fiche, ses skills, sa tâche en cours ; tu peux discuter (réponse rapide, sans outils, 0,25 $ au plus) ou lui confier une tâche.
+- **Se promener** : Z Q S D ou flèches, Maj pour courir, E pour parler à la personne en face, Échap pour remonter.
 
-## Premiers pas conseillés
+À savoir : les pauses et les déplacements sont une animation. La vraie tâche continue pendant ce temps. Le pourcentage est une estimation (nombre d'actions et temps écoulé), il passe à 100 % quand la tâche est rendue. Le micro utilise la reconnaissance vocale du navigateur (Chrome ou Edge) : sur Chrome, la voix est transcrite par un service de Google.
 
-1. Commence par des tâches **en lecture** : « Le Coach : liste les hypothèses H encore ouvertes », « Le Gardien : relis l'audit de sécurité V4 et dis ce qui reste à traiter ».
-2. Renseigne les chemins des dépôts dans `config.json` (`depots`), par exemple `"monorepo": "C:\\Users\\toi\\code\\Pick-Up-Games"` (doubles barres obliques). Sans chemin, l'agent ne voit pas le dépôt.
-3. Pour qu'un agent technique modifie du code, crée-lui une **copie de travail** dans son dossier, sur une branche à lui :
-   ```
-   git -C C:\chemin\vers\Pick-Up-Games worktree add C:\QG-Pickup\agents\pivot\travail -b qg/pivot/essai
-   ```
-   Il commit dans cette copie ; c'est toi qui relis, pousses et ouvres la PR.
+## Les skills
+
+Chaque agent a au moins deux skills complémentaires, copiés dans `skills/` (39 skills, sources et licences dans `skills/SOURCES.md` et `skills/LICENCES/`). Au démarrage, le serveur copie ceux de chaque agent dans `agents/<id>/.claude/skills/`. Pour en changer, modifie la liste `skills` de l'agent dans `equipe.json`.
 
 ## Sécurité : ce qui est verrouillé
 
-- Le serveur écoute sur **127.0.0.1 uniquement**. Il refuse les autres hôtes (protection contre le « DNS rebinding ») et les autres origines. Il exige aussi un jeton tiré au hasard à chaque démarrage.
-- **Pas d'acceptation automatique** : les agents tournent en mode de permission normal, jamais avec `--dangerously-skip-permissions`. Un outil absent de la liste du poste est **refusé**, sans question. Ces listes sont dans `equipe.json`, rubrique `profils`.
-- Ce que tu tapes n'est jamais passé en ligne de commande : il passe par l'entrée standard de Claude Code.
-- `--setting-sources project` : tes réglages personnels de Claude Code (s'ils autorisent plus de choses) ne s'appliquent pas aux agents.
-- Plafonds : **2 $ par tâche**, **1 $ par réunion**, **10 $ par jour**, **4 tâches en même temps**, modèle **Sonnet**. Tout se règle dans `config.json`.
-- Aucun agent ne peut lancer `git push`, `git reset`, `rm`, `docker compose down` ni `curl`, ni lire un fichier `.env`.
-- Aucun connecteur par défaut (`--strict-mcp-config`). Pour en ouvrir un, ajoute dans `config.json` → `connecteurs` l'id de l'agent et la liste **exacte** des outils autorisés, en lecture ou en brouillon seulement. Par exemple : `"crieur": ["mcp__gmail__create_draft"]`. Jamais d'outil d'envoi ni de suppression.
-- Aucun secret dans ce dossier. `donnees/` (historique des tâches et dépenses) et `agents/*/travail/` sont exclus de Git.
+- Le serveur écoute sur **127.0.0.1 uniquement**, refuse les autres hôtes (« DNS rebinding ») et les autres origines, et exige un jeton tiré au hasard à chaque démarrage.
+- **Pas d'acceptation automatique** : jamais `--dangerously-skip-permissions`. Un outil absent de la liste du profil est refusé. Les profils sont dans `equipe.json` → `profils`.
+- Ce que tu tapes passe par l'entrée standard de Claude Code, jamais en ligne de commande.
+- `--setting-sources project` : tes réglages personnels de Claude Code ne s'appliquent pas aux agents.
+- Plafonds (dans `config.json`) : 2 $ par tâche, 0,25 $ par discussion, 1 $ par réunion, 10 $ par jour, 4 tâches en même temps, modèle Sonnet.
+- Aucun agent ne peut lancer `git push`, `git reset`, `rm`, `docker`, `curl` ni `npx`, ni lire un fichier `.env`.
+- Aucun connecteur par défaut (`--strict-mcp-config`). Pour en ouvrir un : `config.json` → `connecteurs`, l'id de l'agent et la liste **exacte** des outils, en lecture ou en brouillon seulement (par exemple `"yasmine": ["mcp__gmail__create_draft"]`). Jamais d'outil d'envoi ni de suppression.
+- `config.json`, `donnees/` et `agents/` sont exclus de Git. Aucun secret dans le dépôt.
 
-## Skills conseillés (à installer toi-même, après lecture)
-
-| Pour | Skill | Commande |
-|---|---|---|
-| L'Ailier (mobile) | Expo officiel | `claude plugin install expo@claude-plugins-official` |
-| La Vitrine, Le Recruteur, Le Crieur | aso, launch, referrals (coreyhaines31/marketingskills) | `npx skills add coreyhaines31/marketingskills --skill aso` |
+Pour qu'un agent technique modifie du code, crée-lui une copie de travail sur une branche à lui :
+```
+git -C C:\chemin\vers\Pickup-API worktree add C:\chemin\vers\QG-pickup\agents\thomas\travail -b qg/thomas/essai
+```
+Il commit dans cette copie ; c'est toi qui relis, pousses et ouvres la PR.
 
 ## Fichiers
 
 | Fichier | Rôle |
 |---|---|
-| `EQUIPE.md`, `BRIEF.md` | L'équipe, les rôles, le brief du QG |
-| `equipe.json` | Les agents, leurs pôles et leurs listes d'outils (c'est ce fichier qui fait foi pour le serveur) |
-| `config.json` | Port, plafonds, chemins des dépôts, connecteurs |
+| `EQUIPE.md` | L'organigramme lisible |
+| `equipe.json` | Équipes, agents, skills et profils d'accès (fait foi pour le serveur) |
+| `config.exemple.json` | Modèle de `config.json` (port, plafonds, dépôts, connecteurs) |
 | `Ouvrir le QG.cmd` | Le lanceur (double-clic) |
 | `server.js` | Le serveur local |
-| `public/` | La page 3D |
-| `agents/<id>/CLAUDE.md` | Le rôle de chaque agent, créé au premier lancement (tu peux l'enrichir) |
-
-## Pas encore fait (étapes 8 du tuto)
-
-Figurants, réglage de la qualité graphique, onglets supplémentaires. À ajouter quand le reste te convient.
+| `public/` | Le campus 3D |
+| `skills/` | Les skills des agents, avec leurs licences |
+| `maquettes/` | Les maquettes 3D de départ |

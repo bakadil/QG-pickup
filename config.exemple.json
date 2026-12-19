@@ -8,10 +8,10 @@
   "tachesSimultanees": 4,
   "claude": "",
   "depots": {
-    "monorepo": "",
-    "api": "",
-    "mobile": "",
-    "web": ""
+    "monorepo": "C:\\chemin\\vers\\Pick-Up-Games",
+    "api": "C:\\chemin\\vers\\Pickup-API",
+    "mobile": "C:\\chemin\\vers\\Pickup-Mobile",
+    "web": "C:\\chemin\\vers\\Git-Web"
   },
   "connecteurs": {
     "_explication": "Vide par défaut : aucun agent n'a de connecteur. Pour en donner un, ajoute ici l'id de l'agent et la liste exacte des outils MCP autorisés (lecture ou brouillon uniquement), par exemple \"crieur\": [\"mcp__gmail__create_draft\"]. Tout outil absent de la liste est refusé."

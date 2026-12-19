@@ -16,5 +16,8 @@ echo.
 echo  QG Pick'Up : http://127.0.0.1:4317
 echo  Laisse cette fenetre ouverte. La fermer arrete le QG.
 echo.
+rem Laisse plus de temps aux commandes longues des agents (tests, build).
+set BASH_DEFAULT_TIMEOUT_MS=600000
+set BASH_MAX_TIMEOUT_MS=600000
 node server.js
 pause
