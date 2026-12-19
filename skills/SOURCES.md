@@ -10,6 +10,7 @@ Ces skills ont été trouvés avec la recherche de skills (find-skills, skills.s
 | [obra/superpowers](https://github.com/obra/superpowers) | test-driven-development, systematic-debugging, verification-before-completion | MIT (`LICENCES/superpowers-MIT.txt`) |
 | [supabase/agent-skills](https://github.com/supabase/agent-skills) | supabase-postgres-best-practices (les bonnes pratiques PostgreSQL valent hors Supabase) | MIT (`LICENCES/supabase-MIT.txt`) |
 | [trailofbits/skills](https://github.com/trailofbits/skills) | differential-review, entry-point-analyzer, sharp-edges | CC BY-SA 4.0 (`LICENCES/trailofbits-CC-BY-SA-4.0.txt`) |
+| [github/spec-kit](https://github.com/github/spec-kit) v1.5.1 (officiel GitHub) | speckit-constitution, speckit-specify, speckit-clarify, speckit-plan, speckit-checklist, speckit-tasks, speckit-analyze, speckit-implement, speckit-converge (donnés à tous les profils « code » ; ils ont besoin du dossier `.specify/` dans le dépôt) | MIT (`LICENCES/spec-kit-MIT.txt`) |
 
 Contrôle fait avant la copie : aucune instruction suspecte (envoi de données, contournement des permissions). Certains skills citent des commandes (`npx`, `curl`, `rm`) : les profils d'outils des agents les refusent de toute façon.
 Pour mettre un skill à jour, recopie son dossier depuis la source, puis relance le QG.

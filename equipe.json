@@ -140,7 +140,10 @@
         "Bash(pnpm exec vitest*)",
         "Bash(git add*)",
         "Bash(git commit*)",
-        "Bash(git switch qg/*)"
+        "Bash(git switch qg/*)",
+        "Bash(.specify/scripts/bash/*)",
+        "Bash(bash .specify/scripts/bash/*)",
+        "Bash(mkdir -p specs/*)"
       ],
       "interdits": [
         "Read(**/.env*)",

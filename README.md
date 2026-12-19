@@ -28,7 +28,9 @@ Aucune dépendance à installer : Three.js est déjà dans `public/vendor/three`
 
 ## Les skills
 
-Chaque agent a au moins deux skills complémentaires, copiés dans `skills/` (39 skills, sources et licences dans `skills/SOURCES.md` et `skills/LICENCES/`). Au démarrage, le serveur copie ceux de chaque agent dans `agents/<id>/.claude/skills/`. Pour en changer, modifie la liste `skills` de l'agent dans `equipe.json`.
+Chaque agent a au moins deux skills complémentaires, copiés dans `skills/` (48 skills, sources et licences dans `skills/SOURCES.md` et `skills/LICENCES/`). Au démarrage, le serveur copie ceux de chaque agent dans `agents/<id>/.claude/skills/`. Pour en changer, modifie la liste `skills` de l'agent dans `equipe.json`.
+
+Spec Kit (GitHub) : les profils « code » reçoivent en plus les 9 skills `speckit-*` (`/speckit-specify`, `/speckit-plan`, `/speckit-tasks`, `/speckit-implement`…) et peuvent lancer les scripts `.specify/scripts/bash/`. Pour une nouvelle fonctionnalité, Asmaa leur demande d'écrire la spec, le plan et les tâches avant de coder. Il faut que le dépôt contienne `.specify/` (PR « chore: ajouter Spec Kit » dans chaque dépôt Pick'Up).
 
 ## Sécurité : ce qui est verrouillé
 

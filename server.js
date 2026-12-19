@@ -97,9 +97,16 @@ ${(a.depots ?? []).map((d) => `- ${d} : ${CONFIG.depots?.[d] && fs.existsSync(CO
 - Pour travailler dans un dépôt : lance d'abord \`cd <chemin du dépôt>\` seul, puis la commande (git status, pnpm test…) dans un second appel.
 - Pour chercher des fichiers, utilise Glob et Grep avec un chemin précis (pas tout le dépôt, évite node_modules), pas find ni ls -R.
 - Si un accès te manque, dis-le dans ton rendu (quelle commande, pourquoi) au lieu de tourner en rond.
-`);
+${a.profil === 'code' ? `
+## Spec Kit (nouvelle fonctionnalité)
+Pour une nouvelle fonctionnalité, passe par Spec Kit dans ta copie de travail, avant de coder : /speckit-specify (la spec, dans specs/), puis /speckit-plan, /speckit-tasks, et seulement ensuite /speckit-implement. /speckit-clarify et /speckit-analyze au besoin.
+- Lance \`cd ./travail/<dépôt>\` seul d'abord : les scripts \`.specify/scripts/bash/…\` se lancent depuis la racine du dépôt.
+- Si la copie de travail n'a pas de dossier .specify/, Spec Kit n'est pas encore dans ce dépôt : écris la spec à la main dans specs/ et signale-le dans ton rendu.
+- Ne touche pas à .specify/memory/constitution.md sans qu'Aba le demande.
+` : ''}`);
   }
-  for (const s of a.skills ?? []) {
+  const specKit = a.profil === 'code' && fs.existsSync(SKILLS) ? fs.readdirSync(SKILLS).filter((s) => s.startsWith('speckit-')) : [];
+  for (const s of [...(a.skills ?? []), ...specKit]) {
     const src = path.join(SKILLS, s);
     if (fs.existsSync(src)) copierDossier(src, path.join(dir, '.claude', 'skills', s));
   }
@@ -468,6 +475,7 @@ async function planifier(objectif) {
 2. Choisis seulement les équipes concernées. Pour chacune, désigne le responsable qui en répond (un manager : ${responsables()}).
 3. Découpe le besoin en sous-tâches concrètes et confie chacune au membre le plus compétent (selon son poste et ses skills). Une demande simple peut tenir en une seule tâche. Au plus ${CONFIG.tachesParMissionMax ?? 6} tâches.
 4. Chaque consigne se suffit à elle-même : contexte, dépôt concerné, ce qu'il faut faire, le rendu attendu.
+5. Pour une nouvelle fonctionnalité, demande au développeur concerné de passer par Spec Kit (/speckit-specify, /speckit-plan, /speckit-tasks) avant de coder ; le code (/speckit-implement) peut être une tâche suivante.
 Si Aba pose seulement une question à laquelle tu peux répondre sans travail, réponds dans "message" et ne crée aucune tâche.
 
 L'équipe (id | prénom, poste, équipe : mission) :
