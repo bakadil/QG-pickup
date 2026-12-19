@@ -109,8 +109,8 @@
 
 <aside id="reunion" class="volet" hidden aria-labelledby="rTitre">
   <button class="fermerVolet" type="button" aria-label="Fermer">×</button>
-  <h2 id="rTitre">Salle de réunion</h2>
-  <p class="note" id="rEtat">Coche les participants : ils rejoignent la salle tout de suite. Décoche pour les renvoyer à leur poste.</p>
+  <h2 id="rTitre">Stand-up au rond central</h2>
+  <p class="note" id="rEtat">Coche les participants : ils viennent tout de suite en cercle au rond central. Décoche pour les renvoyer à leur poste.</p>
   <div class="raccourcis" id="rRaccourcis"></div>
   <div id="rParticipants"></div>
   <form id="fReunion">
@@ -119,7 +119,7 @@
     <div class="boutons">
       <button type="submit" id="bCommencer">Commencer la réunion</button>
       <button type="button" id="bLever" class="second">Lever la séance</button>
-      <button type="button" id="bVoirSalle" class="second">Voir la salle</button>
+      <button type="button" id="bVoirSalle" class="second">Voir le rond central</button>
     </div>
   </form>
   <div id="compteRendu"></div>
@@ -139,10 +139,16 @@
 </aside>
 
 <div id="journal" hidden role="dialog" aria-labelledby="jTitre">
-  <div class="boite">
+  <div class="boite ecranAgent">
     <button id="fermerJournal" type="button" aria-label="Fermer">×</button>
-    <h2 id="jTitre">Journal de la tâche</h2>
-    <div id="jContenu"></div>
+    <h2 id="jTitre">L'écran de l'agent</h2>
+    <div id="jEtat"></div>
+    <label class="suivre"><input type="checkbox" id="jSuivre" checked> Suivre en direct</label>
+    <div class="ecranCols">
+      <ol id="jEtapes" aria-label="Étapes"></ol>
+      <section id="jEcran" aria-live="polite"></section>
+    </div>
+    <details id="jRendu" hidden><summary>Son rendu</summary><div id="jRenduTexte"></div></details>
   </div>
 </div>
 

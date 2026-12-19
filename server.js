@@ -62,7 +62,7 @@ Ils sont dans ./.claude/skills/. Utilise-les quand la tâche s'y prête.
 
 ## Règles
 - Réponds en français, ton direct, vocabulaire de vestiaire.
-- Avant une tâche sur le code ou le produit, lis CLAUDE.md et docs/journal-des-decisions.md du dépôt (une décision récente remplace les autres documents). Le brief du QG est dans ../../BRIEF.md.
+- Avant une tâche sur le code ou le produit, lis CLAUDE.md et docs/journal-des-decisions.md du dépôt (une décision récente remplace les autres documents). L'organigramme du QG est dans ../../EQUIPE.md.
 - Tu n'écris que dans ton dossier. Le code se modifie uniquement dans ./travail (copie de travail git sur une branche qg/${a.id}/…), jamais sur main, staging ni une branche de version.
 - Interdits : git push, réécrire l'historique, supprimer en masse, envoyer un e-mail ou un message, lire un fichier .env, écrire un secret.
 - Une règle métier non tranchée : propose une hypothèse (format H-xx), ne l'invente pas en silence.
@@ -183,17 +183,36 @@ function decrireOutil(nom, entree = {}) {
     default: return court(nom, 36);
   }
 }
+// Ce que l'écran de l'agent montre : le fichier, la commande, et pour une modification l'avant et l'après.
+const coupe = (v, n) => (typeof v === 'string' ? v.slice(0, n) : undefined);
+function texteSortie(c) {
+  if (typeof c === 'string') return c;
+  if (Array.isArray(c)) return c.map((x) => (x.type === 'text' ? x.text : `[${x.type}]`)).join('\n');
+  return JSON.stringify(c ?? '');
+}
+function detailOutil(c) {
+  const e = c.input ?? {}, d = { quoi: 'outil', outil: c.name, id: c.id, action: decrireOutil(c.name, e), texte: `${c.name} ${JSON.stringify(e).slice(0, 300)}` };
+  const f = e.file_path ?? e.path ?? e.notebook_path; if (typeof f === 'string') d.fichier = f.slice(-200);
+  if (c.name === 'Edit') { d.ancien = coupe(e.old_string, 1500); d.nouveau = coupe(e.new_string, 1500); }
+  if (c.name === 'MultiEdit' && Array.isArray(e.edits)) { d.ancien = coupe(e.edits.map((x) => x.old_string).join('\n…\n'), 1500); d.nouveau = coupe(e.edits.map((x) => x.new_string).join('\n…\n'), 1500); }
+  if (c.name === 'Write') d.nouveau = coupe(e.content, 1500);
+  if (c.name === 'Bash') d.commande = coupe(e.command, 400);
+  if (c.name === 'Grep' || c.name === 'Glob') d.motif = coupe(e.pattern, 200);
+  if (c.name === 'WebSearch') d.motif = coupe(e.query, 200);
+  if (c.name === 'WebFetch') d.lien = coupe(e.url, 300);
+  return d;
+}
 function resumer(ev) {
   if (ev.type === 'assistant') {
     return (ev.message?.content ?? []).map((c) => {
       if (c.type === 'text') return { quoi: 'texte', texte: c.text };
-      if (c.type === 'tool_use') return { quoi: 'outil', texte: `${c.name} ${JSON.stringify(c.input).slice(0, 300)}`, action: decrireOutil(c.name, c.input) };
+      if (c.type === 'tool_use') return detailOutil(c);
       return null;
     }).filter(Boolean);
   }
   if (ev.type === 'user') {
-    return (ev.message?.content ?? []).filter((c) => c.type === 'tool_result' && c.is_error)
-      .map((c) => ({ quoi: 'refus', texte: String(typeof c.content === 'string' ? c.content : JSON.stringify(c.content)).slice(0, 300) }));
+    return (ev.message?.content ?? []).filter((c) => c.type === 'tool_result')
+      .map((c) => ({ quoi: c.is_error ? 'refus' : 'sortie', pour: c.tool_use_id, texte: texteSortie(c.content).slice(0, 1500) }));
   }
   if (ev.type === 'texte_brut') return [{ quoi: 'texte', texte: ev.texte }];
   return [];
@@ -223,7 +242,13 @@ function executer(t) {
   const consigne = `${t.consigne}\n\n(Tâche ${t.id} confiée par Aba depuis le QG le ${new Date().toLocaleString('fr-FR')}. Termine par ton rendu dans ./rendus/.)`;
   const p = lancerClaude(argumentsTache(a), preparerAgent(a), consigne, (ev) => {
     for (const r of resumer(ev)) {
-      t.journal.push({ quoi: r.quoi, texte: r.texte });
+      if (r.pour) { // la sortie d'un outil va avec l'appel correspondant
+        const appel = t.journal.findLast((x) => x.id === r.pour);
+        if (appel) { appel.sortie = r.texte; if (r.quoi === 'refus') appel.refuse = true; }
+        else if (r.quoi === 'refus') t.journal.push({ quoi: 'refus', texte: r.texte, heure: new Date().toISOString() });
+        continue;
+      }
+      const { action, ...entree } = r; t.journal.push({ ...entree, heure: new Date().toISOString() });
       if (r.quoi === 'outil') { t.actions++; t.action = r.action; } else if (r.quoi === 'texte') t.action = 'Réfléchit';
     }
     if (t.journal.length > 400) t.journal.splice(0, t.journal.length - 400);
@@ -256,11 +281,13 @@ function arreter(t) {
   if (process.platform === 'win32') spawn('taskkill', ['/pid', String(enfant.pid), '/T', '/F'], { windowsHide: true });
   else enfant.kill('SIGTERM');
 }
-function creerTache(agent, consigne) {
+function creerTache(agent, consigne, groupe) {
   if (!agents.has(agent)) throw new Error('Agent inconnu');
+  if (groupe !== undefined && !(typeof groupe === 'string' && /^[\w-]{1,40}$/.test(groupe))) throw new Error('Groupe invalide');
   if (typeof consigne !== 'string' || !consigne.trim() || consigne.length > 8000) throw new Error('Consigne vide ou trop longue');
   verifierPlafond();
-  const t = { id: randomUUID(), agent, consigne: consigne.trim(), etat: 'en attente', creee: new Date().toISOString() };
+  // groupe : les tâches lancées ensemble ; leurs agents travaillent en cercle sur le terrain.
+  const t = { id: randomUUID(), agent, consigne: consigne.trim(), etat: 'en attente', creee: new Date().toISOString(), groupe: groupe ?? randomUUID() };
   taches.push(t); sauver(); demarrerSuivantes();
   return t;
 }
@@ -331,7 +358,7 @@ function lireCorps(req) {
 }
 const vueTache = (t, complet = false) => ({
   id: t.id, agent: t.agent, consigne: t.consigne, etat: t.etat, cout: t.cout ?? 0, creee: t.creee, debut: t.debut, fin: t.fin,
-  resultat: t.resultat, progression: progression(t), action: t.action ?? '', ...(complet ? { journal: t.journal ?? [] } : {}),
+  resultat: t.resultat, groupe: t.groupe, actions: t.actions ?? 0, progression: progression(t), action: t.action ?? '', ...(complet ? { journal: t.journal ?? [] } : {}),
 });
 
 const serveur = http.createServer(async (req, res) => {
@@ -364,7 +391,9 @@ async function api(req, res, url) {
     return repondre(res, 200, {
       enJeu: actives.length, enAttente: taches.filter((t) => t.etat === 'en attente').length,
       depenseJour: depenseDuJour(), plafondJour: CONFIG.plafondJourUSD, plafondTache: CONFIG.plafondTacheUSD, simultanees: CONFIG.tachesSimultanees,
-      agents: Object.fromEntries(actives.map((t) => [t.agent, { tache: t.id, progression: progression(t), action: t.action ?? '', consigne: court(t.consigne, 80) }])),
+      // Un agent peut avoir une tâche en jeu et d'autres sur le banc : celle en jeu passe devant.
+      agents: Object.fromEntries([...taches.filter((t) => t.etat === 'en attente'), ...actives].map((t) => [t.agent,
+        { tache: t.id, etat: t.etat, groupe: t.groupe ?? t.id, progression: progression(t), action: t.etat === 'en jeu' ? (t.action ?? '') : 'Attend son tour', consigne: court(t.consigne, 80) }])),
       termineesRecentes: taches.filter((t) => t.fin && Date.now() - Date.parse(t.fin) < 15000).map((t) => ({ agent: t.agent, etat: t.etat })),
       reunion: reunion ? { id: reunion.id, participants: reunion.participants } : null,
       repartiteur: REPARTITEUR.id,
@@ -390,8 +419,8 @@ async function api(req, res, url) {
     if (m === 'POST' && mt[2]) { arreter(t); return repondre(res, 200, vueTache(t)); }
   }
   if (m === 'POST' && p === '/api/taches') {
-    const { agent, consigne } = await lireCorps(req);
-    return repondre(res, 201, vueTache(creerTache(agent, consigne)));
+    const { agent, consigne, groupe } = await lireCorps(req);
+    return repondre(res, 201, vueTache(creerTache(agent, consigne, groupe)));
   }
   if (m === 'POST' && p === '/api/discuter') {
     const { agent, message, historique } = await lireCorps(req);

@@ -1,4 +1,4 @@
-// QG Pick'Up : le campus 3D de la startup, ses équipes au travail, la salle de réunion et la buvette.
+// QG Pick'Up : le campus 3D de la startup, ses équipes au travail, le terrain (missions en cercle, stand-up) et la buvette.
 import * as THREE from './vendor/three/three.module.min.js';
 import { OrbitControls } from './vendor/three/OrbitControls.js';
 import { PointerLockControls } from './vendor/three/PointerLockControls.js';
@@ -193,26 +193,23 @@ function bureauEquipe(dep, membres, i, n) {
   });
   return lieu;
 }
-function salleReunion(i, n) {
-  const w = 20, d = 13, { g, rects } = coque(w, d, C.craie, 'Salle de réunion', 'Points de suivi, à la demande');
-  g.add(boite(11, 0.12, 3.2, C.bois, 0, 0.95, -0.5));
-  for (const [x, z] of [[-5, -1.8], [5, -1.8], [-5, 0.8], [5, 0.8]]) g.add(boite(0.15, 0.95, 0.15, C.bois, x, 0.25, z));
-  rects.push([-5.6, 5.6, -2.2, 1.2]);
-  const places = [];
-  for (let k = 0; k < 6; k++) {
-    const x = -4.5 + k * 1.8;
-    for (const [z, sens] of [[-2.9, 0], [1.9, Math.PI]]) { g.add(boite(0.7, 0.5, 0.7, C.ligne, x, 0.25, z + (sens ? 0.3 : -0.3))); places.push({ x, z, sens }); }
+// Le rond central du terrain : réunions debout (stand-up), deux cercles autour du rond.
+const CENTRE = new THREE.Vector3(0, 0, 0);
+function rondCentral() {
+  const sieges = [];
+  for (const [r, n] of [[5.4, 14], [7.4, 12]]) for (let k = 0; k < n; k++) {
+    const a = (k / n) * Math.PI * 2 + (r > 6 ? 0.13 : 0), pos = new THREE.Vector3(Math.sin(a) * r, 0, Math.cos(a) * r);
+    sieges.push({ pos, regard: angleVers(pos, CENTRE), debout: true, libre: true });
   }
-  places.push({ x: -6.4, z: -0.5, sens: Math.PI / 2 }, { x: 6.4, z: -0.5, sens: -Math.PI / 2 });
-  for (let k = 0; k < 12; k++) places.push({ x: -8 + (k % 6) * 3.2, z: k < 6 ? -4.9 : 4.4, sens: k < 6 ? 0 : Math.PI, debout: true });
-  // Écran du mur du fond
-  const cv = texteCanvas(['RÉUNION DE SUIVI', 'Fait · En cours · Bloqué · Prochain pas'], { couleur: '#F3EDE0', largeurMin: 900 });
-  const ecran = new THREE.Mesh(new THREE.PlaneGeometry(7, 7 * cv.height / cv.width), new THREE.MeshBasicMaterial({ map: Object.assign(new THREE.CanvasTexture(cv), { colorSpace: THREE.SRGBColorSpace }) }));
-  ecran.position.set(0, 2.6, -d / 2 + 0.45); g.add(ecran);
-  for (const x of [-3.2, 3.2]) g.add(boite(0.15, 2.6, 0.15, C.ligne, x, 0.25, -d / 2 + 0.35));
-  const lieu = poser('reunion', g, rects, i, n, d);
-  lieu.sieges = places.map((p) => ({ pos: versMonde(g, p.x, p.z), regard: lieu.angle + Math.PI + p.sens, debout: Boolean(p.debout), libre: true }));
-  return lieu;
+  lieux.reunion = { groupe: { position: CENTRE }, sieges };
+}
+// Coins de travail sur le terrain : les agents d'une même mission s'y assoient en cercle avec leur ordi.
+const COINS = [[-9.5, -6.5], [9.5, 6.5], [9.5, -6.5], [-9.5, 6.5], [-17, -6.5], [17, 6.5], [17, -6.5], [-17, 6.5]].map(([x, z]) => new THREE.Vector3(x, 0, z));
+const cercles = new Map(); // groupe -> { coin, membres: [] }
+// Un lieu « terrain » : on y arrive depuis la route, en ligne droite.
+function lieuTerrain(pos) {
+  const a = Math.atan2(pos.x, pos.z);
+  return { terrain: true, angle: a, porteDehors: new THREE.Vector3(Math.sin(a) * (R_ROUTE - 2.5), 0, Math.cos(a) * (R_ROUTE - 2.5)), porteDedans: pos.clone() };
 }
 function buvette(i, n) {
   const w = 14, d = 10, { g, rects } = coque(w, d, 0xF2C94C, 'La buvette', 'Café, jus, pause');
@@ -237,13 +234,21 @@ function personne(a, dep) {
   const brasG = boite(0.14, 0.7, 0.14, 0x8a7d68, -0.48, 0.75, 0), brasD = boite(0.14, 0.7, 0.14, 0x8a7d68, 0.48, 0.75, 0);
   for (const b of [brasG, brasD]) { b.geometry.translate(0, -0.35, 0); b.position.y = 1.45; }
   const tasse = boite(0.16, 0.2, 0.16, 0xF3EDE0, 0.48, 0.85, 0.25); tasse.visible = false;
-  g.add(corps, tete, visiere, brasG, brasD, tasse);
+  // Sur le terrain : un pouf et un ordi portable, ouvert devant soi.
+  const pouf = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.48, 0.42, 14), M(couleur, { roughness: 0.9 })); pouf.position.set(0, 0.51, -0.12); pouf.visible = false;
+  const portable = new THREE.Group(); portable.visible = false;
+  portable.add(boite(0.62, 0.04, 0.42, 0x2a2622, 0, 0, 0));
+  const ecranPortable = boite(0.62, 0.42, 0.03, 0x0d0b09, 0, 0, 0, { emissive: couleur, emissiveIntensity: 0.1 });
+  ecranPortable.geometry.translate(0, 0.21, 0); ecranPortable.position.set(0, 0.02, 0.2); ecranPortable.rotation.x = -0.3; portable.add(ecranPortable);
+  portable.position.set(0, 0.98, 0.5);
+  g.add(corps, tete, visiere, brasG, brasD, tasse, pouf, portable);
   const nom = sprite(texteCanvas([a.nom.toUpperCase()], { police: 56 }), 0.6); nom.position.set(0, 2.55, 0); g.add(nom);
   const barre = sprite(dessinerBarre(0, dep.couleur), 0.42); barre.position.set(0, 3.05, 0); barre.visible = false; g.add(barre);
   const bulle = sprite(texteCanvas(['…'], { police: 44 }), 0.55); bulle.position.set(0, 3.55, 0); bulle.visible = false; g.add(bulle);
   corps.userData.agent = tete.userData.agent = a.id; maillesCliquables.push(corps, tete);
   scene.add(g);
-  const p = { id: a.id, a, dep, g, tete, brasG, brasD, tasse, barre, bulle, couleur: dep.couleur, phase: Math.random() * 6,
+  barre.userData.agent = a.id; maillesCliquables.push(barre);
+  const p = { id: a.id, a, dep, g, tete, brasG, brasD, tasse, barre, bulle, pouf, portable, ecranPortable, mission: null, missionCle: null, lieu: null, couleur: dep.couleur, phase: Math.random() * 6,
     etat: 'poste', chemin: [], ou: 'poste', place: null, siege: null, progression: 0, travail: null, pauseFin: 0, prochaineIdee: performance.now() / 1000 + hasard(20, 90),
     bulleFin: 0, bulleTexte: '', barreValeur: -1, enReunion: false };
   gens.set(a.id, p);
@@ -269,22 +274,53 @@ function arc(a0, a1) {
   for (let k = 0; k <= pas; k++) { const a = a0 + (da * k) / pas; pts.push(new THREE.Vector3(Math.sin(a) * R_ROUTE, 0, Math.cos(a) * R_ROUTE)); }
   return pts;
 }
-function lieuDe(p) { return p.ou === 'poste' ? lieux[p.dep.id] : lieux[p.ou]; }
-function allerA(p, ou, cible, regard, ensuite) {
-  const de = lieuDe(p), vers = lieux[ou === 'poste' ? p.dep.id : ou];
+function lieuDe(p) { return p.lieu ?? lieux[p.dep.id]; }
+function allerA(p, ou, cible, regard, ensuite, versLieu) {
+  const de = lieuDe(p), vers = versLieu ?? lieux[ou === 'poste' ? p.dep.id : ou];
   const chemin = [];
-  if (de === vers) chemin.push(cible);
+  p.portable.visible = p.pouf.visible = false;
+  if (de === vers || (de.terrain && vers.terrain)) chemin.push(cible);
+  else if (vers.terrain) chemin.push(de.porteDedans, de.porteDehors, cible); // vers le terrain : tout droit depuis la porte
+  else if (de.terrain) chemin.push(vers.porteDehors, vers.porteDedans, cible);
   else chemin.push(de.porteDedans, de.porteDehors, ...arc(de.angle, vers.angle), vers.porteDehors, vers.porteDedans, cible);
-  p.chemin = chemin.map((v) => v.clone()); p.etat = 'marche'; p.ou = ou; p.regardFinal = regard; p.ensuite = ensuite;
+  p.chemin = chemin.map((v) => v.clone()); p.etat = 'marche'; p.ou = ou; p.lieu = vers; p.regardFinal = regard; p.ensuite = ensuite;
 }
 function libererSiege(p) { if (p.siege) { p.siege.libre = true; p.siege = null; } }
+// Où la personne doit être quand elle ne fait rien d'autre : son cercle de mission sur le terrain, ou son bureau.
 function rentrer(p) {
   libererSiege(p); p.tasse.visible = false;
-  allerA(p, 'poste', p.place.pos, p.place.regard, () => { p.etat = 'poste'; });
+  const m = p.mission;
+  p.presse = Boolean(m); // on se presse pour rejoindre sa mission
+  if (m) { p.missionCle = m.cle; allerA(p, 'terrain', m.pos, m.regard, () => { p.etat = 'collabore'; p.portable.visible = p.pouf.visible = true; }, lieuTerrain(m.pos)); }
+  else { p.missionCle = null; allerA(p, 'poste', p.place.pos, p.place.regard, () => { p.etat = 'poste'; }); }
+}
+// Range les agents en cercles : une mission (des tâches lancées ensemble) = un coin du terrain.
+function organiserCercles(agentsEtat) {
+  const groupes = new Map();
+  for (const [id, w] of Object.entries(agentsEtat)) { if (!gens.has(id)) continue; const g = w.groupe ?? w.tache; if (!groupes.has(g)) groupes.set(g, []); groupes.get(g).push(id); }
+  for (const g of [...cercles.keys()]) if (!groupes.has(g)) cercles.delete(g);
+  const pris = new Set([...cercles.values()].map((c) => c.coin));
+  for (const [g, ids] of groupes) {
+    if (!cercles.has(g)) { const coin = COINS.find((c) => !pris.has(c)); if (!coin) continue; pris.add(coin); cercles.set(g, { coin, membres: [] }); }
+    const c = cercles.get(g); c.membres = ids.sort();
+  }
+  const maintenant = performance.now() / 1000;
+  for (const p of gens.values()) {
+    const w = agentsEtat[p.id], c = w && cercles.get(w.groupe ?? w.tache);
+    if (c) {
+      const n = c.membres.length, k = c.membres.indexOf(p.id), r = n === 1 ? 0 : Math.max(1.7, (n * 1.3) / (Math.PI * 2));
+      const a = (k / n) * Math.PI * 2, pos = c.coin.clone().add(new THREE.Vector3(Math.sin(a) * r, 0, Math.cos(a) * r));
+      p.mission = { cle: `${w.groupe}:${k}:${n}`, pos, regard: n === 1 ? angleVers(pos, CENTRE) : angleVers(pos, c.coin) };
+    } else p.mission = null;
+    if (p.enReunion || maintenant < (p.finiJusqua ?? 0)) continue;
+    const cle = p.mission?.cle ?? null;
+    if (cle !== p.missionCle && ['poste', 'collabore', 'arrive'].includes(p.etat)) rentrer(p);
+    else if (cle !== p.missionCle && p.etat === 'marche' && p.ou !== 'buvette') rentrer(p);
+  }
 }
 function allerBuvette(p, duree) {
   const siege = lieux.buvette.sieges.find((s) => s.libre); if (!siege) return false;
-  siege.libre = false; p.siege = siege;
+  siege.libre = false; p.siege = siege; p.presse = false;
   allerA(p, 'buvette', siege.pos, siege.regard, () => { p.etat = 'pause'; p.tasse.visible = true; p.pauseFin = performance.now() / 1000 + duree; });
   if (p.travail) direBulle(p, 'Petite pause café, je reviens', 4);
   return true;
@@ -293,8 +329,8 @@ function allerReunion(p) {
   if (p.enReunion) return;
   const libres = lieux.reunion.sieges.filter((s) => s.libre);
   const siege = libres.find((s) => !s.debout) ?? libres[0]; if (!siege) return;
-  libererSiege(p); p.tasse.visible = false; siege.libre = false; p.siege = siege; p.enReunion = true;
-  allerA(p, 'reunion', siege.pos, siege.regard, () => { p.etat = siege.debout ? 'debout' : 'assis'; });
+  libererSiege(p); p.tasse.visible = false; siege.libre = false; p.siege = siege; p.enReunion = true; p.missionCle = undefined;
+  p.presse = true; allerA(p, 'reunion', siege.pos, siege.regard, () => { p.etat = 'debout'; }, lieuTerrain(siege.pos));
 }
 function quitterReunion(p) { if (!p.enReunion) return; p.enReunion = false; rentrer(p); }
 
@@ -305,7 +341,7 @@ function animer(p, t, dt) {
     const cible = p.chemin[0];
     if (!cible) { p.etat = 'arrive'; g.rotation.y = p.regardFinal; p.ensuite?.(); }
     else {
-      tmp.subVectors(cible, g.position); tmp.y = 0; const dist = tmp.length(), v = (p.presse ? 8 : 5) * dt;
+      tmp.subVectors(cible, g.position); tmp.y = 0; const dist = tmp.length(), v = (p.presse ? 10 : 6) * dt;
       if (dist <= v || doux.matches) { g.position.set(cible.x, 0, cible.z); p.chemin.shift(); }
       else { g.position.addScaledVector(tmp.normalize(), v); g.rotation.y = Math.atan2(tmp.x, tmp.z); }
       const s = Math.sin(t * 10 + p.phase);
@@ -314,8 +350,8 @@ function animer(p, t, dt) {
     return;
   }
   g.position.y = 0;
-  if (p.etat === 'assis') g.position.y = -0.35;
-  const travaille = p.travail && p.etat === 'poste';
+  if (p.etat === 'assis' || p.etat === 'collabore') g.position.y = -0.3; // assis sur son pouf
+  const travaille = p.travail?.etat === 'en jeu' && (p.etat === 'poste' || p.etat === 'collabore');
   if (travaille && !doux.matches) { // il tape au clavier
     p.brasG.rotation.x = -1.1 + Math.sin(t * 18 + p.phase) * 0.15; p.brasD.rotation.x = -1.1 + Math.sin(t * 18 + p.phase + 1.5) * 0.15;
     p.tete.position.y = 1.75 + Math.sin(t * 3 + p.phase) * 0.02;
@@ -326,7 +362,8 @@ function animer(p, t, dt) {
     const parle = reunionEnCours && Math.floor(t / 3 + p.phase) % gens.size === 0;
     p.brasG.rotation.x = 0; p.brasD.rotation.x = parle && !doux.matches ? -0.6 + Math.sin(t * 6) * 0.3 : 0;
   } else { p.brasG.rotation.x = p.brasD.rotation.x = 0; }
-  if (p.place?.ecran) p.place.ecran.material.emissiveIntensity = travaille ? 0.9 + Math.sin(t * 5 + p.phase) * 0.1 : 0.12;
+  if (p.place?.ecran) p.place.ecran.material.emissiveIntensity = travaille && p.etat === 'poste' ? 0.9 + Math.sin(t * 5 + p.phase) * 0.1 : 0.12;
+  if (p.portable.visible) p.ecranPortable.material.emissiveIntensity = travaille ? 0.8 + Math.sin(t * 5 + p.phase) * 0.15 : 0.1;
 }
 // La vie du campus : des pauses, des allées et venues
 function vivre(maintenant) {
@@ -334,7 +371,7 @@ function vivre(maintenant) {
   for (const p of gens.values()) {
     if (p.enReunion) continue;
     if (p.etat === 'pause' && maintenant > p.pauseFin) { rentrer(p); continue; }
-    if ((p.etat === 'poste' || p.etat === 'arrive') && maintenant > p.prochaineIdee) {
+    if ((p.etat === 'poste' || p.etat === 'arrive' || p.etat === 'collabore') && maintenant > p.prochaineIdee) {
       p.prochaineIdee = maintenant + (p.travail ? hasard(120, 300) : hasard(45, 160));
       const auBar = [...gens.values()].filter((x) => x.ou === 'buvette').length;
       if (auBar < 4 && Math.random() < (p.travail ? 0.25 : 0.45)) allerBuvette(p, p.travail ? hasard(8, 16) : hasard(15, 35));
@@ -344,14 +381,14 @@ function vivre(maintenant) {
 
 // ---------- Construction du campus ----------
 let EQUIPE = null;
-const ORDRE = ['reunion', 'management', 'dev', 'web', 'integration', 'tests', 'infra', 'buvette', 'data', 'audit', 'recherche', 'marketing', 'social', 'support'];
+const ORDRE = ['management', 'dev', 'web', 'integration', 'tests', 'infra', 'buvette', 'data', 'audit', 'recherche', 'marketing', 'social', 'support'];
 async function construire() {
   EQUIPE = await appel('/api/equipe');
-  const ids = [...ORDRE.filter((x) => x === 'reunion' || x === 'buvette' || EQUIPE.departements.some((d) => d.id === x)),
+  const ids = [...ORDRE.filter((x) => x === 'buvette' || EQUIPE.departements.some((d) => d.id === x)),
     ...EQUIPE.departements.map((d) => d.id).filter((x) => !ORDRE.includes(x))];
+  rondCentral();
   ids.forEach((id, i) => {
-    if (id === 'reunion') salleReunion(i, ids.length);
-    else if (id === 'buvette') buvette(i, ids.length);
+    if (id === 'buvette') buvette(i, ids.length);
     else { const dep = EQUIPE.departements.find((d) => d.id === id); bureauEquipe(dep, EQUIPE.agents.filter((a) => a.departement === id), i, ids.length); }
   });
   for (const a of EQUIPE.agents) {
@@ -425,7 +462,7 @@ R.domElement.addEventListener('pointermove', (e) => { if (!modeMarche) R.domElem
 R.domElement.addEventListener('pointerup', (e) => {
   if (modeMarche || !depart || Math.hypot(e.clientX - depart[0], e.clientY - depart[1]) > 5) return;
   const touche = viser(e);
-  if (touche) { const id = touche.object.userData.agent; ouvrirAgent(id); voler(gens.get(id).g.position, 24); }
+  if (touche) { const id = touche.object.userData.agent, w = etat.agents?.[id]; ouvrirAgent(id); voler(gens.get(id).g.position, 24); if (w && touche.object === gens.get(id).barre) ouvrirJournal(w.tache); }
 });
 
 // ---------- Volets ----------
@@ -467,8 +504,9 @@ function majEnCours() {
   const w = etat.agents?.[agentOuvert.id], p = gens.get(agentOuvert.id);
   if (!w) { $('pEnCours').replaceChildren(); return; }
   $('pEnCours').replaceChildren(el('div', { class: 'encours' },
-    el('strong', {}, `Au travail · ${pourcent(w.progression)}`), el('div', { class: 'barre' }, el('i', { style: `width:${Math.round(w.progression * 100)}%` })),
-    `${w.action || ''}${p?.etat === 'pause' ? ' · en pause café, la tâche continue' : ''}`, el('br'), el('small', {}, w.consigne)));
+    el('strong', {}, `${w.etat === 'en attente' ? 'Sur le banc' : 'Au travail'} · ${pourcent(w.progression)}`), el('div', { class: 'barre' }, el('i', { style: `width:${Math.round(w.progression * 100)}%` })),
+    `${w.action || ''}${p?.etat === 'pause' ? ' · en pause café, la tâche continue' : ''}`, el('br'), el('small', {}, w.consigne),
+    el('div', { class: 'boutons' }, el('button', { type: 'button', onclick: () => ouvrirJournal(w.tache) }, 'Voir son écran'))));
 }
 $('oDiscuter').addEventListener('click', () => onglets([['oDiscuter', 'vDiscuter'], ['oTache', 'vTache']], 'oDiscuter'));
 $('oTache').addEventListener('click', () => onglets([['oDiscuter', 'vDiscuter'], ['oTache', 'vTache']], 'oTache'));
@@ -504,7 +542,7 @@ const ETATS = { 'en jeu': ['AU TRAVAIL', 'jeu'], 'en attente': ['EN ATTENTE', ''
 const nomDe = (id) => EQUIPE.agents.find((a) => a.id === id)?.nom ?? id;
 function vueTache(t, avecNom = false) {
   const [mot, cls] = ETATS[t.etat] ?? [t.etat, ''];
-  const boutons = el('div', { class: 'boutons' }, el('button', { type: 'button', onclick: () => ouvrirJournal(t.id) }, 'Journal'));
+  const boutons = el('div', { class: 'boutons' }, el('button', { type: 'button', onclick: () => ouvrirJournal(t.id) }, 'Écran et journal'));
   if (t.etat === 'en jeu' || t.etat === 'en attente') boutons.append(el('button', { type: 'button', onclick: async () => { await appel(`/api/taches/${t.id}/arreter`, {}); chargerTaches(); chargerToutes(); rafraichir(); } }, 'Arrêter'));
   return el('li', { class: 'tache' },
     el('div', { class: 'tete' }, el('span', { class: `etat tampon ${cls}` }, mot), el('span', {}, `${heure(t.creee)} · ${dollars(t.cout)}`)),
@@ -524,15 +562,68 @@ async function chargerToutes() {
   const liste = await appel('/api/taches').catch(() => []);
   $('toutesTaches').replaceChildren(...(liste.length ? liste.slice(0, 30).map((t) => vueTache(t, true)) : [el('li', { class: 'note' }, 'Aucune tâche pour l\'instant.')]));
 }
-let journalOuvert = null;
-async function ouvrirJournal(id) { journalOuvert = id; $('journal').hidden = false; await majJournal(); $('fermerJournal').focus(); }
+// ---------- L'écran de l'agent : ce qu'il fait, étape par étape ----------
+let journalOuvert = null, etapeChoisie = null, signatureJournal = '', derniereTache = null;
+async function ouvrirJournal(id) {
+  journalOuvert = id; etapeChoisie = null; signatureJournal = ''; $('jSuivre').checked = true;
+  $('journal').hidden = false; await majJournal(); $('fermerJournal').focus();
+}
+const minute = (iso) => (iso ? new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : '');
+const TYPES = { Read: 'lit', Grep: 'cherche', Glob: 'cherche', Edit: 'modifie', MultiEdit: 'modifie', Write: 'ecrit', Bash: 'lance', WebSearch: 'web', WebFetch: 'web', Skill: 'skill' };
+const titreEtape = (l) => (l.quoi === 'outil' ? (l.texte ? decrire(l) : l.outil) : l.quoi === 'texte' ? 'Réfléchit' : l.quoi === 'refus' ? 'Refusé' : l.quoi);
+function decrire(l) {
+  const f = l.fichier ? l.fichier.split(/[\\/]/).pop() : '';
+  switch (l.outil) {
+    case 'Read': return `Lit ${f}`; case 'Write': return `Écrit ${f}`; case 'Edit': case 'MultiEdit': return `Modifie ${f}`;
+    case 'Bash': return `Lance ${(l.commande ?? '').slice(0, 40)}`; case 'Grep': return `Cherche « ${(l.motif ?? '').slice(0, 24)} »`;
+    case 'Glob': return 'Parcourt les dossiers'; case 'WebSearch': return `Web : ${(l.motif ?? '').slice(0, 30)}`; case 'WebFetch': return 'Lit une page web';
+    case 'Skill': return 'Ouvre un skill';
+    default: return (l.texte ?? l.outil ?? '').slice(0, 50);
+  }
+}
+const bloc = (classe, texte) => el('pre', { class: classe }, texte);
+function lignesDiff(texte, signe, classe) { return (texte ?? '').split('\n').map((x) => el('span', { class: classe }, `${signe} ${x}\n`)); }
+function ecranEtape(l, t) {
+  if (!l) {
+    if (t.etat === 'en attente') return [el('p', { class: 'note' }, 'Sur le banc : la tâche attend une place libre.')];
+    return [el('p', { class: 'note' }, 'Rien pour l\'instant. L\'écran s\'allume à sa première action.')];
+  }
+  const sortie = l.sortie ? [el('h3', {}, l.refuse ? 'Refusé' : 'Résultat'), bloc(l.refuse ? 'terminal ko' : 'terminal', l.sortie)] : [];
+  if (l.quoi === 'texte') return [el('h3', {}, 'Ce qu\'il se dit'), el('p', { class: 'pensee' }, l.texte)];
+  if (l.quoi === 'refus') return [el('h3', {}, 'Refusé'), bloc('terminal ko', l.texte)];
+  const tete = [el('h3', {}, decrire(l)), ...(l.fichier ? [el('p', { class: 'chemin' }, l.fichier)] : [])];
+  switch (l.outil) {
+    case 'Edit': case 'MultiEdit':
+      return [...tete, el('pre', { class: 'diff' }, ...lignesDiff(l.ancien, '−', 'moins'), ...lignesDiff(l.nouveau, '+', 'plus')), ...(l.refuse ? sortie : [])];
+    case 'Write': return [...tete, el('pre', { class: 'diff' }, ...lignesDiff(l.nouveau, '+', 'plus')), ...(l.refuse ? sortie : [])];
+    case 'Bash': return [...tete, el('pre', { class: 'terminal' }, `$ ${l.commande ?? ''}\n\n${l.sortie ?? '…'}`)];
+    case 'Grep': case 'Glob': case 'WebSearch': return [...tete, ...(l.motif ? [el('p', { class: 'chemin' }, l.motif)] : []), ...sortie];
+    case 'WebFetch': return [...tete, ...(l.lien ? [el('p', { class: 'chemin' }, l.lien)] : []), ...sortie];
+    default: return [...tete, ...(l.fichier || !l.texte ? [] : [bloc('terminal', l.texte)]), ...sortie];
+  }
+}
 async function majJournal() {
   if (!journalOuvert) return;
   const t = await appel(`/api/taches/${journalOuvert}`).catch(() => null); if (!t) return;
-  $('jTitre').textContent = `Journal · ${nomDe(t.agent)} · ${(ETATS[t.etat] ?? [t.etat])[0]} · ${dollars(t.cout)}`;
-  const lignes = t.journal.map((l) => el('div', { class: l.quoi }, l.quoi === 'outil' ? `→ ${l.texte}` : l.quoi === 'refus' ? `Refusé : ${l.texte}` : l.texte));
-  $('jContenu').replaceChildren(...(lignes.length ? lignes : [el('div', {}, t.etat === 'en attente' ? 'En attente d\'une place libre.' : 'Rien pour l\'instant.')]));
+  derniereTache = t;
+  const [etiquette] = ETATS[t.etat] ?? [t.etat];
+  $('jTitre').textContent = `L'écran de ${nomDe(t.agent)}`;
+  $('jEtat').replaceChildren(el('div', { class: 'encours' },
+    el('strong', {}, `${etiquette} · ${pourcent(t.progression)} · ${t.actions ?? 0} actions · ${dollars(t.cout)}`),
+    el('div', { class: 'barre' }, el('i', { style: `width:${Math.round(t.progression * 100)}%` })),
+    t.action || '', el('br'), el('small', {}, t.consigne)));
+  const etapes = (t.journal ?? []).filter((l) => l.quoi !== 'sortie');
+  const signature = `${etapes.length}:${etapes.at(-1)?.sortie?.length ?? 0}:${t.etat}:${etapeChoisie}`;
+  if (signature === signatureJournal) return; signatureJournal = signature;
+  const suivre = $('jSuivre').checked, i = suivre || etapeChoisie === null || etapeChoisie >= etapes.length ? etapes.length - 1 : etapeChoisie;
+  $('jEtapes').replaceChildren(...etapes.map((l, k) => el('li', {},
+    el('button', { type: 'button', class: `${TYPES[l.outil] ?? l.quoi}${k === i ? ' choisie' : ''}`, onclick: () => { etapeChoisie = k; $('jSuivre').checked = false; signatureJournal = ''; majJournal(); } },
+      el('small', {}, minute(l.heure)), ' ', titreEtape(l)))));
+  if (suivre) $('jEtapes').lastElementChild?.scrollIntoView({ block: 'nearest' });
+  $('jEcran').replaceChildren(...ecranEtape(etapes[i], t));
+  $('jRendu').hidden = !t.resultat; $('jRenduTexte').replaceChildren(...markdown(t.resultat ?? ''));
 }
+$('jSuivre').addEventListener('change', () => { signatureJournal = ''; if ($('jSuivre').checked) etapeChoisie = null; majJournal(); });
 $('fermerJournal').addEventListener('click', () => { $('journal').hidden = true; journalOuvert = null; });
 
 // Donner une tâche
@@ -545,14 +636,14 @@ function propositions(liste, conteneur, prefixe) {
   }));
 }
 async function lancerPropositions(conteneur, prefixe, message) {
-  let n = 0;
+  let n = 0; const groupe = crypto.randomUUID(); // les tâches lancées ensemble forment un cercle sur le terrain
   for (const [i, li] of [...conteneur.children].entries()) {
     if (!$(`${prefixe}K${i}`)?.checked) continue;
     const agent = $(`${prefixe}A${i}`).value, consigne = $(`${prefixe}C${i}`).value.trim(); if (!consigne) continue;
-    try { await appel('/api/taches', { agent, consigne }); li.hidden = true; $(`${prefixe}K${i}`).checked = false; n++; direBulle(gens.get(agent), 'Reçu, je m\'y mets', 4); }
+    try { await appel('/api/taches', { agent, consigne, groupe }); li.hidden = true; $(`${prefixe}K${i}`).checked = false; n++; direBulle(gens.get(agent), 'Reçu, je m\'y mets', 4); }
     catch (err) { message.textContent = err.message; break; }
   }
-  if (n) message.textContent = `${n} tâche${n > 1 ? 's' : ''} lancée${n > 1 ? 's' : ''}. Regarde-les se mettre au travail sur le campus.`;
+  if (n) message.textContent = `${n} tâche${n > 1 ? 's' : ''} lancée${n > 1 ? 's' : ''}. Regarde-les s'installer en cercle sur le terrain.`;
   chargerToutes(); rafraichir();
 }
 $('bBureau').addEventListener('click', () => ouvrirBureau());
@@ -617,9 +708,9 @@ function inviter(ids, remplacer, oui = true) {
 $('bReunion').addEventListener('click', () => {
   ouvrirVolet('reunion'); chargerReunions();
   if (!invites.size && !reunionEnCours) inviter(EQUIPE.agents.filter((a) => a.departement === 'management').map((a) => a.id), true);
-  voler(lieux.reunion.groupe.position, 30);
+  voler(CENTRE, 34);
 });
-$('bVoirSalle').addEventListener('click', () => voler(lieux.reunion.groupe.position, 24));
+$('bVoirSalle').addEventListener('click', () => voler(CENTRE, 28));
 $('bLever').addEventListener('click', () => { if (!reunionEnCours) inviter([], true); });
 $('fReunion').addEventListener('submit', async (e) => {
   e.preventDefault();
@@ -633,7 +724,7 @@ $('fReunion').addEventListener('submit', async (e) => {
 async function chargerReunions() {
   const liste = await appel('/api/reunions').catch(() => []);
   const enCours = liste.find((r) => r.etat === 'en cours');
-  $('rEtat').textContent = enCours ? `Réunion en cours avec ${enCours.participants.map(nomDe).join(', ')}.` : 'Coche les participants : ils rejoignent la salle tout de suite. Décoche pour les renvoyer à leur poste.';
+  $('rEtat').textContent = enCours ? `Réunion en cours avec ${enCours.participants.map(nomDe).join(', ')}.` : 'Coche les participants : ils viennent tout de suite en cercle au rond central. Décoche pour les renvoyer à leur poste.';
   if (enCours) $('compteRendu').replaceChildren(el('p', {}, 'Tour de table en cours. Le compte rendu arrive dans une à deux minutes…'));
   else if (attendreCR || !reunionAffichee) { attendreCR = false; if (liste[0]) afficherReunion(liste[0]); }
   $('anciennes').replaceChildren(...liste.filter((r) => r.etat !== 'en cours').map((r) => el('li', {},
@@ -715,15 +806,20 @@ async function rafraichir() {
       if (w) {
         const v = Math.round(w.progression * 100) / 100;
         if (v !== p.barreValeur) { majSprite(p.barre, dessinerBarre(v, p.couleur), 0.42); p.barreValeur = v; }
-        if (w.action && performance.now() / 1000 > p.bulleFin - 0.5 && p.etat === 'poste') direBulle(p, w.action, 3.5);
+        if (w.action && performance.now() / 1000 > p.bulleFin - 0.5 && (p.etat === 'poste' || p.etat === 'collabore')) direBulle(p, w.action, 3.5);
       }
     }
     for (const f of etat.termineesRecentes) {
       const cle = `${f.agent}-${f.etat}`; if (vusTermines.has(cle)) continue; vusTermines.add(cle); setTimeout(() => vusTermines.delete(cle), 20000);
       const p = gens.get(f.agent); if (!p) continue;
       direBulle(p, f.etat === 'terminée' ? 'Terminé ! Rendu déposé' : 'Tâche arrêtée', 6);
-      if (f.etat === 'terminée' && !doux.matches && !p.enReunion) setTimeout(() => allerBuvette(p, hasard(10, 20)), 4000);
+      p.finiJusqua = performance.now() / 1000 + 4.5; // il reste un instant dans le cercle pour l'annoncer
+      setTimeout(() => {
+        if (p.enReunion || p.mission) return;
+        if (!(f.etat === 'terminée' && !doux.matches && allerBuvette(p, hasard(10, 20)))) rentrer(p);
+      }, 4000);
     }
+    organiserCercles(etat.agents);
     const r = etat.reunion; const avant = reunionEnCours; reunionEnCours = Boolean(r);
     if (r) { for (const id of r.participants) if (!invites.has(id)) inviter([id], false, true); }
     $('bReunion').textContent = reunionEnCours ? 'Réunion en cours…' : 'Réunion';
