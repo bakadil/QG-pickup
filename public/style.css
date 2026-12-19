@@ -134,3 +134,31 @@ body.avecVolet #aide{display:none}
 #jEcran .pensee{font-size:15px;line-height:1.5;white-space:pre-wrap}
 #jRendu summary{cursor:pointer;font-weight:700}
 @media(max-width:760px){.ecranCols{grid-template-columns:1fr}#jEtapes{max-height:30vh}}
+/* Annonce au-dessus de la barre de commande */
+#annonce{position:fixed;left:50%;transform:translateX(-50%);bottom:76px;width:min(860px,calc(100vw - 24px));background:var(--surf);border:2px solid var(--tennis);border-radius:6px;padding:10px 12px;display:flex;gap:8px;align-items:center;z-index:4}
+#annonce[hidden]{display:none}
+#annonceTexte{flex:1}
+body.avecVolet #annonce{left:12px;transform:none;width:min(860px,calc(100vw - var(--volet,620px) - 28px))}
+button.petit{padding:6px 10px;font-size:13px;min-height:0}
+/* Résultats */
+.mission{border:2px solid var(--ligne);border-radius:6px;padding:12px;margin:0 0 14px;background:var(--surf2)}
+.mission h3{font-size:22px;margin:6px 0}
+.mission .enTete,.rendu .enTete{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.mission .synthese{border-left:4px solid var(--tennis);padding:4px 0 4px 12px;margin:8px 0}
+.mission .synthese h1,.mission .synthese h2{font-size:18px;margin:8px 0 4px}
+.mission details summary{cursor:pointer;font-weight:700;margin-top:8px}
+.puces{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.puces a.puce{text-decoration:none}
+.rendu{border-top:1px solid var(--ligne);padding:10px 0}
+.rendu .consigne{color:var(--craie2);font-size:13px;margin:4px 0}
+.rendu .resume{font-size:14px}
+.fichiers{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}
+.fichiers img.capture{max-width:180px;max-height:120px;border:2px solid var(--ligne);border-radius:4px;cursor:zoom-in;object-fit:cover}
+.mission .etat{font-family:"Big Shoulders Display",Impact,sans-serif;font-weight:900;font-size:14px;padding:2px 8px;border:2px solid var(--craie2);border-radius:3px}
+.mission .etat.ok{border-color:var(--foot);color:var(--foot)}.mission .etat.ko{border-color:var(--alerte);color:var(--alerte)}.mission .etat.jeu{border-color:var(--basket);color:var(--basket)}
+/* Matchs */
+#classement{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+#classement th,#classement td{text-align:left;padding:4px 6px;border-bottom:1px solid var(--ligne)}
+ol.matchs{list-style:none;padding:0}
+ol.matchs li{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid var(--ligne)}
+ol.matchs .score{font-family:"Big Shoulders Display",Impact,sans-serif;font-weight:900;font-size:20px}

@@ -6,6 +6,7 @@
   "plafondReunionUSD": 1,
   "plafondJourUSD": 10,
   "tachesSimultanees": 4,
+  "tachesParMissionMax": 6,
   "claude": "",
   "depots": {
     "monorepo": "C:\\chemin\\vers\\Pick-Up-Games",

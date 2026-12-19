@@ -81,12 +81,17 @@ EQUIPE.agents.forEach(preparerAgent);
 const F_TACHES = path.join(DONNEES, 'taches.json');
 const F_DEPENSES = path.join(DONNEES, 'depenses.json');
 const F_REUNIONS = path.join(DONNEES, 'reunions.json');
+const F_MISSIONS = path.join(DONNEES, 'missions.json');
+const F_MATCHS = path.join(DONNEES, 'matchs.json');
 const charger = (f, def) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return def; } };
 const taches = charger(F_TACHES, []);
 const depenses = charger(F_DEPENSES, {});
 const reunions = charger(F_REUNIONS, []);
+const missions = charger(F_MISSIONS, []); // une demande d'Aba et les tâches qu'elle a déclenchées
+const matchs = charger(F_MATCHS, []);     // les matchs de détente entre équipes
 for (const t of taches) if (t.etat === 'en jeu' || t.etat === 'en attente') { t.etat = 'interrompue'; t.fin ??= new Date().toISOString(); }
 for (const r of reunions) if (r.etat === 'en cours') r.etat = 'interrompue';
+for (const m of missions) if (m.syntheseEnCours) { m.syntheseEnCours = false; m.syntheseRatee = true; }
 let sauvegardePrevue = false;
 function sauver() {
   if (sauvegardePrevue) return;
@@ -96,6 +101,8 @@ function sauver() {
     fs.writeFileSync(F_TACHES, JSON.stringify(taches.slice(-500), null, 1));
     fs.writeFileSync(F_DEPENSES, JSON.stringify(depenses, null, 1));
     fs.writeFileSync(F_REUNIONS, JSON.stringify(reunions.slice(-100), null, 1));
+    fs.writeFileSync(F_MISSIONS, JSON.stringify(missions.slice(-300), null, 1));
+    fs.writeFileSync(F_MATCHS, JSON.stringify(matchs.slice(-300), null, 1));
   }, 300);
 }
 const jour = () => new Date().toLocaleDateString('sv-SE'); // AAAA-MM-JJ, heure locale
@@ -239,7 +246,9 @@ function demarrerSuivantes() {
 function executer(t) {
   const a = agents.get(t.agent);
   t.etat = 'en jeu'; t.debut = new Date().toISOString(); t.journal = []; t.actions = 0; t.action = 'Lit la consigne';
-  const consigne = `${t.consigne}\n\n(Tâche ${t.id} confiée par Aba depuis le QG le ${new Date().toLocaleString('fr-FR')}. Termine par ton rendu dans ./rendus/.)`;
+  const consigne = `${t.consigne}\n\n(Tâche ${t.id} confiée par Aba depuis le QG le ${new Date().toLocaleString('fr-FR')}. Termine par ton rendu dans ./rendus/.)
+
+Ta réponse finale se termine par une section « ## Résumé » de 3 à 6 lignes qui répond directement à la demande (verdict, chiffres clés, liens utiles). Si tu produis une capture d'écran, une image ou un fichier à montrer, enregistre-le dans ./rendus/ et cite son nom.`;
   const p = lancerClaude(argumentsTache(a), preparerAgent(a), consigne, (ev) => {
     for (const r of resumer(ev)) {
       if (r.pour) { // la sortie d'un outil va avec l'appel correspondant
@@ -267,12 +276,84 @@ function executer(t) {
       if (t.etat === 'échec' && !t.resultat) t.resultat = p.erreurs() || `Arrêt (code ${code}).`;
     }
     t.fin = new Date().toISOString(); t.action = '';
+    t.fichiers = fichiersProduits(t);
     sauver();
     demarrerSuivantes();
+    finirMission(t.groupe);
   });
   p.enfant.on('error', (e) => { t.etat = 'échec'; t.resultat = `Claude Code introuvable ou impossible à lancer : ${e.message}`; });
   sauver();
 }
+// ---------- Rendus : ce qu'on montre dans l'onglet Résultats ----------
+function resumeDe(texte) {
+  const s = String(texte ?? '');
+  const m = s.match(/#{1,4}\s*R[ée]sum[ée][^\n]*\n([\s\S]*?)(?=\n#{1,4}\s|$)/i);
+  const r = (m ? m[1] : s).trim();
+  return r.length > 900 ? `${r.slice(0, 899)}…` : r;
+}
+const liensDe = (texte) => [...new Set(String(texte ?? '').match(/https?:\/\/[^\s)<>"'\]]+/g) ?? [])].slice(0, 12);
+const EXT_RENDUS = { '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif', '.webp': 'image/webp',
+  '.md': 'text/plain; charset=utf-8', '.txt': 'text/plain; charset=utf-8', '.csv': 'text/plain; charset=utf-8', '.json': 'text/plain; charset=utf-8',
+  '.log': 'text/plain; charset=utf-8', '.html': 'text/plain; charset=utf-8', '.pdf': 'application/pdf' };
+const NOM_RENDU = /^[\w.\- ()]{1,120}$/;
+// Les fichiers déposés dans rendus/ pendant la tâche.
+function fichiersProduits(t) {
+  try {
+    const dossier = path.join(AGENTS_DIR, t.agent, 'rendus'), debut = Date.parse(t.debut ?? t.creee) - 2000;
+    return fs.readdirSync(dossier).filter((n) => NOM_RENDU.test(n) && EXT_RENDUS[path.extname(n).toLowerCase()])
+      .map((n) => ({ nom: n, st: fs.statSync(path.join(dossier, n)) })).filter((f) => f.st.isFile() && f.st.mtimeMs >= debut)
+      .slice(0, 20).map((f) => ({ nom: f.nom, taille: f.st.size, image: /^image\//.test(EXT_RENDUS[path.extname(f.nom).toLowerCase()]) }));
+  } catch { return []; }
+}
+function creerMission(id, objectif, source, extra = {}) {
+  let m = missions.find((x) => x.id === id);
+  if (!m) { m = { id, objectif: String(objectif ?? '').slice(0, 4000), source, creee: new Date().toISOString(), ...extra }; missions.push(m); sauver(); }
+  return m;
+}
+const tachesDe = (m) => taches.filter((t) => t.groupe === m.id);
+function etatMission(m) {
+  const ts = tachesDe(m);
+  if (ts.some((t) => t.etat === 'en jeu' || t.etat === 'en attente')) return 'en cours';
+  if (ts.length > 1 && !m.synthese && !m.syntheseRatee) return 'synthèse';
+  if (!ts.length) return m.synthese ? 'terminée' : 'en cours';
+  return ts.every((t) => t.etat === 'terminée') ? 'terminée' : ts.some((t) => t.etat === 'terminée') ? 'en partie' : 'échec';
+}
+// Quand toutes les tâches d'une mission sont finies, la cheffe de projet répond au besoin initial.
+async function finirMission(id) {
+  const m = missions.find((x) => x.id === id); if (!m || m.synthese || m.syntheseEnCours) return;
+  const ts = tachesDe(m); if (!ts.length || ts.some((t) => t.etat === 'en jeu' || t.etat === 'en attente')) return;
+  m.fin = new Date().toISOString();
+  if (ts.length === 1) { m.synthese = resumeDe(ts[0].resultat); sauver(); return; }
+  if (depenseDuJour() >= CONFIG.plafondJourUSD) { m.syntheseRatee = true; sauver(); return; }
+  m.syntheseEnCours = true;
+  const a = REPARTITEUR;
+  const prompt = `Tu es ${a.nom}, ${a.poste} chez Pick'Up. Aba, le fondateur, avait demandé :
+« ${m.objectif} »
+
+Voici les rendus des équipes :
+${ts.map((t) => `### ${agents.get(t.agent)?.nom} (${agents.get(t.agent)?.poste}) · ${t.etat}
+Consigne : ${court(t.consigne, 400)}
+Rendu : ${String(t.resultat ?? '').slice(0, 2500)}`).join('\n\n')}
+
+Écris pour Aba, en français, court et direct, en Markdown :
+## Verdict
+Une ou deux phrases : le besoin est-il couvert ?
+## Ce qui a été fait
+3 à 6 puces, avec les chiffres et les liens utiles.
+## À décider ou à faire
+Les puces qui restent, ou « Rien ».`;
+  const r = await attendreClaude(argumentsSansOutils(CONFIG.plafondDiscussionUSD ?? 0.25), preparerAgent(a), prompt);
+  m.syntheseEnCours = false;
+  if (r.erreur) m.syntheseRatee = true; else { m.synthese = r.texte.trim(); m.cout = (m.cout ?? 0) + (r.cout ?? 0); }
+  sauver();
+}
+const vueMission = (m) => ({
+  id: m.id, objectif: m.objectif, source: m.source, creee: m.creee, fin: m.fin, message: m.message, analyse: m.analyse, equipes: m.equipes,
+  synthese: m.synthese ?? '', etat: etatMission(m),
+  cout: tachesDe(m).reduce((n, t) => n + (t.cout ?? 0), m.cout ?? 0),
+  taches: tachesDe(m).map((t) => ({ ...vueTache(t), resume: resumeDe(t.resultat), liens: liensDe(t.resultat), fichiers: t.fichiers ?? [], responsable: t.responsable })),
+});
+
 function arreter(t) {
   const enfant = enCours.get(t.id);
   if (t.etat === 'en attente') { t.etat = 'arrêtée'; sauver(); return; }
@@ -281,13 +362,15 @@ function arreter(t) {
   if (process.platform === 'win32') spawn('taskkill', ['/pid', String(enfant.pid), '/T', '/F'], { windowsHide: true });
   else enfant.kill('SIGTERM');
 }
-function creerTache(agent, consigne, groupe) {
+function creerTache(agent, consigne, groupe, objectif, source = 'direct', responsable) {
   if (!agents.has(agent)) throw new Error('Agent inconnu');
   if (groupe !== undefined && !(typeof groupe === 'string' && /^[\w-]{1,40}$/.test(groupe))) throw new Error('Groupe invalide');
   if (typeof consigne !== 'string' || !consigne.trim() || consigne.length > 8000) throw new Error('Consigne vide ou trop longue');
   verifierPlafond();
   // groupe : les tâches lancées ensemble ; leurs agents travaillent en cercle sur le terrain.
   const t = { id: randomUUID(), agent, consigne: consigne.trim(), etat: 'en attente', creee: new Date().toISOString(), groupe: groupe ?? randomUUID() };
+  if (responsable && agents.has(responsable)) t.responsable = responsable;
+  creerMission(t.groupe, typeof objectif === 'string' && objectif.trim() ? objectif.trim() : t.consigne, source);
   taches.push(t); sauver(); demarrerSuivantes();
   return t;
 }
@@ -336,6 +419,38 @@ N'invente aucun travail qui n'apparaît pas ci-dessus ou dans les rendus.`;
     fs.writeFileSync(path.join(DONNEES, 'reunions', `${r.debut.slice(0, 16).replace(/[T:]/g, '-')}.md`), res.texte);
   }
   sauver();
+}
+
+// ---------- Répartition : la cheffe de projet analyse le besoin et l'affecte aux équipes concernées ----------
+const SPORTS = ['foot', 'basket', 'hand', 'volley'];
+const responsables = () => EQUIPE.agents.filter((a) => a.departement === 'management').map((a) => `${a.id} (${a.poste})`).join(', ');
+async function planifier(objectif) {
+  if (typeof objectif !== 'string' || !objectif.trim() || objectif.length > 4000) throw new Error('Demande vide ou trop longue');
+  verifierPlafond();
+  const a = REPARTITEUR;
+  const prompt = `Tu es ${a.nom}, ${a.poste} de la startup Pick'Up (application iOS, Android et web pour trouver des partenaires et des terrains de sport). Aba, le fondateur, te parle. Fais ton travail de cheffe de projet :
+1. Analyse son besoin et reformule-le en une phrase.
+2. Choisis seulement les équipes concernées. Pour chacune, désigne le responsable qui en répond (un manager : ${responsables()}).
+3. Découpe le besoin en sous-tâches concrètes et confie chacune au membre le plus compétent (selon son poste et ses skills). Une demande simple peut tenir en une seule tâche. Au plus ${CONFIG.tachesParMissionMax ?? 6} tâches.
+4. Chaque consigne se suffit à elle-même : contexte, dépôt concerné, ce qu'il faut faire, le rendu attendu.
+Si Aba pose seulement une question à laquelle tu peux répondre sans travail, réponds dans "message" et ne crée aucune tâche.
+
+L'équipe (id | prénom, poste, équipe : mission) :
+${EQUIPE.agents.map((x) => `${presentation(x)} Skills : ${(x.skills ?? []).join(', ')}.`).join('\n')}
+
+Demande d'Aba : ${objectif.trim()}
+
+Réponds UNIQUEMENT avec un objet JSON, sans texte autour :
+{"message": "<2 phrases pour Aba>", "analyse": "<le besoin en une phrase>", "equipes": [{"departement": "<id d'équipe>", "responsable": "<id>"}], "taches": [{"agent": "<id>", "consigne": "<consigne>", "responsable": "<id>"}]}`;
+  const r = await attendreClaude(argumentsSansOutils(CONFIG.plafondDiscussionUSD ?? 0.25), preparerAgent(a), prompt);
+  if (r.erreur) throw new Error(r.texte || `Pas de réponse de Claude Code (code ${r.code}). ${r.stderr.slice(-500)}`);
+  let plan;
+  try { plan = JSON.parse(r.texte.slice(r.texte.indexOf('{'), r.texte.lastIndexOf('}') + 1)); } catch { throw new Error(`${a.nom} n'a pas rendu un plan lisible : ${r.texte.slice(0, 400)}`); }
+  const taches = (Array.isArray(plan.taches) ? plan.taches : []).filter((t) => agents.has(t?.agent) && typeof t.consigne === 'string' && t.consigne.trim())
+    .map((t) => ({ agent: t.agent, consigne: t.consigne.trim().slice(0, 8000), responsable: agents.has(t.responsable) ? t.responsable : undefined }));
+  const equipes = (Array.isArray(plan.equipes) ? plan.equipes : []).filter((e) => DEPTS.some((d) => d.id === e?.departement))
+    .map((e) => ({ departement: e.departement, responsable: agents.has(e.responsable) ? e.responsable : undefined }));
+  return { message: String(plan.message ?? '').slice(0, 2000), analyse: String(plan.analyse ?? '').slice(0, 1000), equipes, taches, cout: r.cout };
 }
 
 // ---------- HTTP ----------
@@ -419,8 +534,8 @@ async function api(req, res, url) {
     if (m === 'POST' && mt[2]) { arreter(t); return repondre(res, 200, vueTache(t)); }
   }
   if (m === 'POST' && p === '/api/taches') {
-    const { agent, consigne, groupe } = await lireCorps(req);
-    return repondre(res, 201, vueTache(creerTache(agent, consigne, groupe)));
+    const { agent, consigne, groupe, objectif, source } = await lireCorps(req);
+    return repondre(res, 201, vueTache(creerTache(agent, consigne, groupe, objectif, ['plan', 'reunion'].includes(source) ? source : 'direct')));
   }
   if (m === 'POST' && p === '/api/discuter') {
     const { agent, message, historique } = await lireCorps(req);
@@ -440,26 +555,44 @@ ${fil ? `Conversation jusqu'ici :\n${fil}\n\n` : ''}Aba : ${message.trim()}`;
     if (r.erreur) return repondre(res, 502, { erreur: r.texte || `Pas de réponse de Claude Code (code ${r.code}). ${r.stderr.slice(-500)}` });
     return repondre(res, 200, { texte: r.texte, cout: r.cout });
   }
-  if (m === 'POST' && p === '/api/repartir') {
+  if (m === 'POST' && p === '/api/repartir') { // plan à relire avant de lancer
     const { objectif } = await lireCorps(req);
-    if (typeof objectif !== 'string' || !objectif.trim() || objectif.length > 4000) throw new Error('Objectif vide ou trop long');
-    verifierPlafond();
-    const a = REPARTITEUR;
-    const prompt = `Tu es ${a.nom}, ${a.poste} de la startup Pick'Up (application iOS, Android et web pour trouver des partenaires et des terrains de sport). Aba, le fondateur, te donne un objectif : répartis-le en tâches concrètes entre les membres des équipes qui conviennent (pas forcément tous). Chaque consigne doit se suffire à elle-même et dire le rendu attendu.
-
-L'équipe (id | prénom, poste, équipe : mission) :
-${EQUIPE.agents.map(presentation).join('\n')}
-
-Objectif d'Aba : ${objectif.trim()}
-
-Réponds UNIQUEMENT avec un objet JSON, sans texte autour : {"message": "<2 phrases pour Aba>", "taches": [{"agent": "<id>", "consigne": "<consigne>"}]}`;
-    const r = await attendreClaude(argumentsSansOutils(CONFIG.plafondDiscussionUSD ?? 0.25), preparerAgent(a), prompt);
-    if (r.erreur) return repondre(res, 502, { erreur: r.texte || `Pas de réponse de Claude Code (code ${r.code}). ${r.stderr.slice(-500)}` });
-    let plan;
-    try { plan = JSON.parse(r.texte.slice(r.texte.indexOf('{'), r.texte.lastIndexOf('}') + 1)); } catch { return repondre(res, 502, { erreur: `${a.nom} n'a pas rendu un plan lisible : ${r.texte.slice(0, 400)}` }); }
-    const propositions = (Array.isArray(plan.taches) ? plan.taches : []).filter((t) => agents.has(t?.agent) && typeof t.consigne === 'string' && t.consigne.trim())
-      .map((t) => ({ agent: t.agent, consigne: t.consigne.trim().slice(0, 8000) }));
-    return repondre(res, 200, { message: String(plan.message ?? ''), taches: propositions, cout: r.cout, de: a.id });
+    const plan = await planifier(objectif);
+    return repondre(res, 200, { message: plan.message, taches: plan.taches, cout: plan.cout, de: REPARTITEUR.id });
+  }
+  if (m === 'POST' && p === '/api/demande') { // tout automatique : Asmaa analyse, découpe, affecte et lance
+    const { texte } = await lireCorps(req);
+    const plan = await planifier(texte);
+    const id = randomUUID(), maxi = CONFIG.tachesParMissionMax ?? 6;
+    const mission = creerMission(id, texte.trim(), 'qg', { message: plan.message, analyse: plan.analyse, equipes: plan.equipes, cout: plan.cout });
+    const lancees = [];
+    for (const t of plan.taches.slice(0, maxi)) lancees.push(vueTache(creerTache(t.agent, t.consigne, id, texte, 'qg', t.responsable)));
+    if (!lancees.length) { mission.synthese = plan.message; mission.fin = new Date().toISOString(); sauver(); }
+    return repondre(res, 201, { mission: vueMission(mission), message: plan.message, taches: lancees, ignorees: Math.max(0, plan.taches.length - maxi), de: REPARTITEUR.id });
+  }
+  const ms = p.match(/^\/api\/missions\/([\w-]{1,40})\/synthese$/);
+  if (m === 'POST' && ms) { // refaire la synthèse d'une mission
+    const x = missions.find((y) => y.id === ms[1]); if (!x) return repondre(res, 404, { erreur: 'Mission inconnue' });
+    verifierPlafond(); x.synthese = undefined; x.syntheseRatee = false; finirMission(x.id);
+    return repondre(res, 202, vueMission(x));
+  }
+  if (m === 'GET' && p === '/api/missions') return repondre(res, 200, missions.slice(-60).reverse().map(vueMission));
+  const mr = p.match(/^\/api\/rendus\/([\w-]{1,40})\/([^/]{1,200})$/);
+  if (m === 'GET' && mr) { // fichiers déposés par un agent dans son dossier rendus/, en lecture seule
+    const nom = decodeURIComponent(mr[2]), type = EXT_RENDUS[path.extname(nom).toLowerCase()];
+    if (!agents.has(mr[1]) || !NOM_RENDU.test(nom) || nom.includes('..') || !type) return repondre(res, 404, { erreur: 'Fichier inconnu' });
+    const dossier = path.join(AGENTS_DIR, mr[1], 'rendus'), f = path.join(dossier, nom);
+    if (path.dirname(f) !== dossier || !fs.existsSync(f) || fs.statSync(f).size > 15 * 1024 * 1024) return repondre(res, 404, { erreur: 'Fichier inconnu' });
+    return repondre(res, 200, fs.readFileSync(f), type);
+  }
+  if (m === 'GET' && p === '/api/matchs') return repondre(res, 200, matchs.slice(-100).reverse());
+  if (m === 'POST' && p === '/api/matchs') {
+    const { sport, equipeA, equipeB, scoreA, scoreB, interrompu } = await lireCorps(req);
+    const ok = (x) => Number.isInteger(x) && x >= 0 && x <= 300;
+    if (!SPORTS.includes(sport) || !DEPTS.some((d) => d.id === equipeA) || !DEPTS.some((d) => d.id === equipeB) || equipeA === equipeB || !ok(scoreA) || !ok(scoreB)) throw new Error('Match invalide');
+    const x = { id: randomUUID(), sport, equipeA, equipeB, scoreA, scoreB, interrompu: Boolean(interrompu), fin: new Date().toISOString() };
+    matchs.push(x); sauver();
+    return repondre(res, 201, x);
   }
   if (m === 'GET' && p === '/api/reunions') return repondre(res, 200, reunions.slice(-20).reverse());
   if (m === 'POST' && p === '/api/reunions') {

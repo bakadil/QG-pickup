@@ -96,20 +96,92 @@ const sol = new THREE.Mesh(new THREE.CylinderGeometry(R_ILE + 1, R_ILE + 1, 1, 9
 const route = new THREE.Mesh(new THREE.RingGeometry(R_ROUTE - 3, R_ROUTE + 3, 120), M(C.route)); route.rotation.x = -Math.PI / 2; route.position.y = 0.02; route.receiveShadow = true; scene.add(route);
 for (let i = 0; i < 60; i++) { const a = (i / 60) * Math.PI * 2; const m = boite(0.25, 0.03, 1.6, C.craie, Math.sin(a) * R_ROUTE, 0.02, Math.cos(a) * R_ROUTE); m.rotation.y = a; scene.add(m); }
 
-// Le terrain au centre : l'âme sportive du QG
-function terrain(w, d) {
-  const g = new THREE.Group(); g.add(boite(w, 0.2, d, C.foot, 0, 0, 0, { roughness: 1 }));
+// ---------- Le terrain au centre : il change de sport de temps en temps ----------
+const LARGEUR = 46, PROF = 28;
+const SPORTS = {
+  foot: { nom: 'Foot', sol: 0x43B65D, joueurs: 4, but: 'BUT !', chance: 0.28, points: () => 1 },
+  basket: { nom: 'Basket', sol: 0xC8823F, joueurs: 3, but: 'PANIER !', chance: 0.55, points: () => (Math.random() < 0.3 ? 3 : 2) },
+  hand: { nom: 'Hand', sol: 0x2F6FB0, joueurs: 4, but: 'BUT !', chance: 0.45, points: () => 1 },
+  volley: { nom: 'Volley', sol: 0xE3C27A, joueurs: 3, but: 'POINT !', chance: 0.5, points: () => 1 },
+};
+let sportActuel = 'foot', terrainActuel = null, match = null; // match : le match de détente en cours
+function construireTerrain(sport) {
+  const w = LARGEUR, d = PROF, g = new THREE.Group(), conf = SPORTS[sport];
+  g.add(boite(w, 0.2, d, conf.sol, 0, 0, 0, { roughness: 1 }));
   const L = 0.18, y = 0.2, ln = (lw, ld, x, z) => g.add(boite(lw, 0.03, ld, C.craie, x, y, z));
   const iw = w - 2, id = d - 2;
-  ln(iw, L, 0, -id / 2); ln(iw, L, 0, id / 2); ln(L, id, -iw / 2, 0); ln(L, id, iw / 2, 0); ln(L, id, 0, 0);
-  const rond = new THREE.Mesh(new THREE.TorusGeometry(id * 0.16, 0.09, 4, 48), M(C.craie)); rond.rotation.x = Math.PI / 2; rond.position.y = 0.24; g.add(rond);
+  const arcCraie = (r, debut, angle, x = 0, z = 0) => { const m = new THREE.Mesh(new THREE.TorusGeometry(r, 0.09, 4, 48, angle), M(C.craie)); m.rotation.x = Math.PI / 2; m.rotation.z = debut; m.position.set(x, 0.24, z); g.add(m); };
+  ln(iw, L, 0, -id / 2); ln(iw, L, 0, id / 2); ln(L, id, -iw / 2, 0); ln(L, id, iw / 2, 0);
+  if (sport !== 'volley') { ln(L, id, 0, 0); arcCraie(id * 0.16, 0, Math.PI * 2); }
   for (const s of [-1, 1]) {
-    ln(6, L, s * (iw / 2 - 3), -5); ln(6, L, s * (iw / 2 - 3), 5); ln(L, 10, s * (iw / 2 - 6), 0);
-    g.add(boite(0.2, 2.2, 0.2, C.craie, s * iw / 2, 0, -3)); g.add(boite(0.2, 2.2, 0.2, C.craie, s * iw / 2, 0, 3)); g.add(boite(0.2, 0.2, 6.2, C.craie, s * iw / 2, 2.2, 0));
+    if (sport === 'foot') {
+      ln(6, L, s * (iw / 2 - 3), -5); ln(6, L, s * (iw / 2 - 3), 5); ln(L, 10, s * (iw / 2 - 6), 0);
+      g.add(boite(0.2, 2.2, 0.2, C.craie, s * iw / 2, 0, -3)); g.add(boite(0.2, 2.2, 0.2, C.craie, s * iw / 2, 0, 3)); g.add(boite(0.2, 0.2, 6.2, C.craie, s * iw / 2, 2.2, 0));
+    } else if (sport === 'hand') {
+      arcCraie(6, s > 0 ? Math.PI / 2 : -Math.PI / 2, Math.PI, s * iw / 2, 0);
+      g.add(boite(0.2, 2, 0.2, 0xF25A5C, s * iw / 2, 0, -1.5)); g.add(boite(0.2, 2, 0.2, 0xF25A5C, s * iw / 2, 0, 1.5)); g.add(boite(0.2, 0.2, 3.2, 0xF25A5C, s * iw / 2, 2, 0));
+    } else if (sport === 'basket') {
+      ln(5.8, L, s * (iw / 2 - 2.9), -2.5); ln(5.8, L, s * (iw / 2 - 2.9), 2.5); ln(L, 5, s * (iw / 2 - 5.8), 0);
+      arcCraie(7.2, s > 0 ? Math.PI / 2 : -Math.PI / 2, Math.PI, s * iw / 2, 0);
+      g.add(boite(0.25, 3.6, 0.25, C.poteau, s * (iw / 2 + 0.6), 0, 0));
+      g.add(boite(0.1, 1.2, 1.8, C.craie, s * (iw / 2 - 0.2), 2.7, 0));
+      const cercle = new THREE.Mesh(new THREE.TorusGeometry(0.45, 0.05, 6, 20), M(0xFF6A2B)); cercle.rotation.x = Math.PI / 2; cercle.position.set(s * (iw / 2 - 0.75), 3.05, 0); g.add(cercle);
+    } else if (sport === 'volley') {
+      ln(L, id, s * 4, 0);
+    }
+  }
+  if (sport === 'volley') {
+    g.add(boite(0.2, 2.6, 0.2, C.poteau, 0, 0, -id / 2 - 0.4)); g.add(boite(0.2, 2.6, 0.2, C.poteau, 0, 0, id / 2 + 0.4));
+    const filet = new THREE.Mesh(new THREE.PlaneGeometry(id + 0.8, 1), new THREE.MeshStandardMaterial({ color: 0x16130F, transparent: true, opacity: 0.7, side: THREE.DoubleSide }));
+    filet.rotation.y = Math.PI / 2; filet.position.set(0, 2.1, 0); g.add(filet);
+    g.add(boite(0.08, 0.12, id + 0.8, C.craie, 0, 2.55, 0));
   }
   return g;
 }
-scene.add(terrain(46, 28));
+function changerTerrain(sport) {
+  if (terrainActuel) { scene.remove(terrainActuel); terrainActuel.traverse((o) => { o.geometry?.dispose(); o.material?.dispose?.(); }); }
+  sportActuel = sport; terrainActuel = construireTerrain(sport); scene.add(terrainActuel);
+  rangerBallons();
+}
+// Les ballons de Pick'Up qui traînent au bord du terrain
+function textureBallon(sport) {
+  const cv = document.createElement('canvas'); cv.width = 256; cv.height = 128; const k = cv.getContext('2d');
+  if (sport === 'foot') { k.fillStyle = '#F3EDE0'; k.fillRect(0, 0, 256, 128); k.fillStyle = '#16130F'; for (let i = 0; i < 9; i++) { k.beginPath(); k.arc((i * 61) % 256, 20 + ((i * 37) % 90), 13, 0, 7); k.fill(); } }
+  if (sport === 'basket') { k.fillStyle = '#E8742A'; k.fillRect(0, 0, 256, 128); k.strokeStyle = '#16130F'; k.lineWidth = 4; k.beginPath(); k.moveTo(0, 64); k.lineTo(256, 64); k.moveTo(64, 0); k.lineTo(64, 128); k.moveTo(192, 0); k.lineTo(192, 128); k.stroke(); }
+  if (sport === 'hand') { k.fillStyle = '#F2C94C'; k.fillRect(0, 0, 256, 128); k.fillStyle = '#2D9CDB'; for (let i = 0; i < 4; i++) k.fillRect(i * 64, 0, 32, 128); }
+  if (sport === 'volley') { for (let i = 0; i < 6; i++) { k.fillStyle = ['#F3EDE0', '#2D9CDB', '#F2C94C'][i % 3]; k.fillRect(0, i * 22, 256, 22); } }
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+const ballons = Object.keys(SPORTS).map((sport) => {
+  const r = sport === 'basket' ? 0.4 : sport === 'hand' ? 0.3 : 0.36;
+  const m = new THREE.Mesh(new THREE.SphereGeometry(r, 20, 14), new THREE.MeshStandardMaterial({ map: textureBallon(sport), roughness: 0.6 }));
+  m.castShadow = true; m.userData = { sport, r, vol: null }; scene.add(m); return m;
+});
+const PLACES_BALLONS = [[-25, -16], [24, 15.5], [-23.5, 16], [25.5, -15]];
+function rangerBallons() {
+  ballons.forEach((b, i) => { if (match && b === match.ballon) return; const [x, z] = PLACES_BALLONS[i]; b.userData.vol = null; b.position.set(x + hasard(-1, 1), b.userData.r, z + hasard(-1, 1)); });
+}
+// Un ballon qui part en l'air ou au sol, de a vers b.
+function lancerBallon(b, vers, duree, hauteur) { b.userData.vol = { de: b.position.clone(), vers: vers.clone(), t0: performance.now() / 1000, duree, hauteur }; }
+function animerBallons(dt) {
+  const maintenant = performance.now() / 1000;
+  for (const b of ballons) {
+    const v = b.userData.vol; if (!v) continue;
+    const k = Math.min(1, (maintenant - v.t0) / v.duree);
+    b.position.lerpVectors(v.de, v.vers, k); b.position.y = Math.max(b.userData.r, v.de.y + (v.vers.y - v.de.y) * k + Math.sin(k * Math.PI) * v.hauteur);
+    b.rotation.x += dt * 8; b.rotation.z += dt * 3;
+    if (k >= 1) { b.userData.vol = null; v.fini?.(); }
+  }
+}
+// De temps en temps, un ballon qui traîne roule un peu.
+setInterval(() => {
+  if (doux.matches) return;
+  const libres = ballons.filter((b) => !b.userData.vol && (!match || b !== match.ballon)); if (!libres.length) return;
+  const b = libres[Math.floor(Math.random() * libres.length)];
+  const cible = b.position.clone().add(new THREE.Vector3(hasard(-3, 3), 0, hasard(-3, 3)));
+  if (Math.hypot(cible.x, cible.z) < 40 && (Math.abs(cible.x) > 24 || Math.abs(cible.z) > 15)) lancerBallon(b, cible.setY(b.userData.r), 1.6, Math.random() < 0.4 ? 1.2 : 0);
+}, 9000);
+changerTerrain('foot');
 for (const [x, z] of [[-31, -22], [31, 22], [-31, 22], [31, -22]]) {
   const g = new THREE.Group(); g.add(boite(0.3, 11, 0.3, C.poteau)); g.add(boite(2, 1, 0.6, C.craie, 0, 11, 0, { emissive: 0xfff1cc, emissiveIntensity: 1.2 }));
   g.position.set(x, 0, z); scene.add(g);
@@ -132,6 +204,14 @@ const texTab = new THREE.CanvasTexture(cvTab); texTab.colorSpace = THREE.SRGBCol
 function dessinerTableau(e) {
   const k = cvTab.getContext('2d');
   k.fillStyle = '#0d0b09'; k.fillRect(0, 0, 1024, 512);
+  if (match) { // le score du match en cours
+    const [a, b] = match.equipes, reste = match.debut ? Math.max(0, Math.round(match.duree - (performance.now() / 1000 - match.debut))) : null;
+    k.fillStyle = '#D5F03C'; k.font = '900 64px "Big Shoulders Display", Impact'; k.fillText(`${SPORTS[match.sport].nom.toUpperCase()} · ${reste === null ? 'ÉCHAUFFEMENT' : `${reste} s`}`, 48, 90);
+    k.font = '900 54px "Big Shoulders Display", Impact'; k.fillStyle = a.dep.couleur; k.fillText(a.dep.nom.toUpperCase().slice(0, 14), 48, 200); k.fillStyle = b.dep.couleur; k.fillText(b.dep.nom.toUpperCase().slice(0, 14), 560, 200);
+    k.fillStyle = '#F3EDE0'; k.font = '900 230px "Big Shoulders Display", Impact'; k.fillText(String(match.scores[0]), 60, 450); k.fillText(String(match.scores[1]), 580, 450);
+    k.font = '900 120px "Big Shoulders Display", Impact'; k.fillText('–', 470, 400);
+    texTab.needsUpdate = true; return;
+  }
   k.fillStyle = '#F3EDE0'; k.font = '900 84px "Big Shoulders Display", Impact'; k.fillText("QG PICK'UP", 48, 110);
   k.fillStyle = '#FF6A2B'; k.font = '900 220px "Big Shoulders Display", Impact'; k.fillText(String(e.enJeu ?? 0), 60, 380);
   k.fillStyle = '#D5F03C'; k.fillText(dollars(e.depenseJour), 430, 380);
@@ -312,7 +392,7 @@ function organiserCercles(agentsEtat) {
       const a = (k / n) * Math.PI * 2, pos = c.coin.clone().add(new THREE.Vector3(Math.sin(a) * r, 0, Math.cos(a) * r));
       p.mission = { cle: `${w.groupe}:${k}:${n}`, pos, regard: n === 1 ? angleVers(pos, CENTRE) : angleVers(pos, c.coin) };
     } else p.mission = null;
-    if (p.enReunion || maintenant < (p.finiJusqua ?? 0)) continue;
+    if (p.enReunion || p.enMatch || maintenant < (p.finiJusqua ?? 0)) continue;
     const cle = p.mission?.cle ?? null;
     if (cle !== p.missionCle && ['poste', 'collabore', 'arrive'].includes(p.etat)) rentrer(p);
     else if (cle !== p.missionCle && p.etat === 'marche' && p.ou !== 'buvette') rentrer(p);
@@ -327,6 +407,7 @@ function allerBuvette(p, duree) {
 }
 function allerReunion(p) {
   if (p.enReunion) return;
+  if (p.enMatch) finirMatch(true); // la réunion passe avant le match
   const libres = lieux.reunion.sieges.filter((s) => s.libre);
   const siege = libres.find((s) => !s.debout) ?? libres[0]; if (!siege) return;
   libererSiege(p); p.tasse.visible = false; siege.libre = false; p.siege = siege; p.enReunion = true; p.missionCle = undefined;
@@ -337,6 +418,7 @@ function quitterReunion(p) { if (!p.enReunion) return; p.enReunion = false; rent
 const tmp = new THREE.Vector3();
 function animer(p, t, dt) {
   const g = p.g;
+  if (p.etat === 'joue') { animerJoueur(p, t, dt); return; }
   if (p.etat === 'marche') {
     const cible = p.chemin[0];
     if (!cible) { p.etat = 'arrive'; g.rotation.y = p.regardFinal; p.ensuite?.(); }
@@ -369,7 +451,7 @@ function animer(p, t, dt) {
 function vivre(maintenant) {
   if (doux.matches) return;
   for (const p of gens.values()) {
-    if (p.enReunion) continue;
+    if (p.enReunion || p.enMatch) continue;
     if (p.etat === 'pause' && maintenant > p.pauseFin) { rentrer(p); continue; }
     if ((p.etat === 'poste' || p.etat === 'arrive' || p.etat === 'collabore') && maintenant > p.prochaineIdee) {
       p.prochaineIdee = maintenant + (p.travail ? hasard(120, 300) : hasard(45, 160));
@@ -466,7 +548,7 @@ R.domElement.addEventListener('pointerup', (e) => {
 });
 
 // ---------- Volets ----------
-const VOLETS = ['panneau', 'bureau', 'reunion', 'orga'];
+const VOLETS = ['panneau', 'bureau', 'reunion', 'orga', 'resultats', 'matchs'];
 // Quand un volet est ouvert, on décale la vue pour que ce qu'on regarde reste visible à gauche.
 function cadrer() {
   const v = VOLETS.find((id) => !$(id).hidden), l = v ? $(v).offsetWidth : 0;
@@ -635,12 +717,12 @@ function propositions(liste, conteneur, prefixe) {
     return el('li', {}, el('input', { type: 'checkbox', id: `${prefixe}K${i}`, checked: true, 'aria-label': 'Lancer cette tâche' }), el('div', { class: 'champs' }, choix, texte));
   }));
 }
-async function lancerPropositions(conteneur, prefixe, message) {
+async function lancerPropositions(conteneur, prefixe, message, objectif, source) {
   let n = 0; const groupe = crypto.randomUUID(); // les tâches lancées ensemble forment un cercle sur le terrain
   for (const [i, li] of [...conteneur.children].entries()) {
     if (!$(`${prefixe}K${i}`)?.checked) continue;
     const agent = $(`${prefixe}A${i}`).value, consigne = $(`${prefixe}C${i}`).value.trim(); if (!consigne) continue;
-    try { await appel('/api/taches', { agent, consigne, groupe }); li.hidden = true; $(`${prefixe}K${i}`).checked = false; n++; direBulle(gens.get(agent), 'Reçu, je m\'y mets', 4); }
+    try { await appel('/api/taches', { agent, consigne, groupe, objectif, source }); li.hidden = true; $(`${prefixe}K${i}`).checked = false; n++; direBulle(gens.get(agent), 'Reçu, je m\'y mets', 4); }
     catch (err) { message.textContent = err.message; break; }
   }
   if (n) message.textContent = `${n} tâche${n > 1 ? 's' : ''} lancée${n > 1 ? 's' : ''}. Regarde-les s'installer en cercle sur le terrain.`;
@@ -663,8 +745,93 @@ async function repartir(objectif, bouton) {
   } catch (err) { $('planMessage').textContent = err.message; direBulle(rep, 'Pas de plan', 4); }
   if (bouton) bouton.disabled = false; rafraichir();
 }
+// La demande part au QG : la cheffe de projet analyse, découpe, affecte et lance, sans validation.
+let annonceFin = 0;
+function annoncer(texte, bouton) {
+  $('annonceTexte').textContent = texte; $('annonce').hidden = false; $('annonceVoir').hidden = !bouton;
+  annonceFin = performance.now() + 15000;
+}
+setInterval(() => { if (!$('annonce').hidden && performance.now() > annonceFin) $('annonce').hidden = true; }, 1000);
+$('annonceVoir').addEventListener('click', () => { $('annonce').hidden = true; ouvrirResultats(); });
+$('annonceFermer').addEventListener('click', () => { $('annonce').hidden = true; });
+async function demander(texte, bouton) {
+  const rep = gens.get(EQUIPE.repartiteur);
+  if (bouton) bouton.disabled = true;
+  direBulle(rep, 'J\'analyse ta demande…', 120); voler(rep.g.position, 30);
+  annoncer(`${rep.a.nom} analyse ta demande et prépare la répartition…`, false); annonceFin = Infinity;
+  try {
+    const r = await appel('/api/demande', { texte });
+    const n = r.taches.length;
+    direBulle(rep, n ? `C'est parti : ${n} tâche${n > 1 ? 's' : ''}` : 'Réponse envoyée', 6);
+    for (const t of r.taches) direBulle(gens.get(t.agent), 'Reçu, je m\'y mets', 4);
+    annoncer(`${rep.a.nom} : ${r.message || ''}${n ? ` ${n} tâche${n > 1 ? 's' : ''} lancée${n > 1 ? 's' : ''}.` : ''}${r.ignorees ? ` (${r.ignorees} de plus ignorées : plafond par mission.)` : ''}`, true);
+    if (n) voler(new THREE.Vector3(0, 0, 0), 40);
+  } catch (err) { direBulle(rep, 'Je n\'ai pas pu répartir', 5); annoncer(err.message, false); }
+  if (bouton) bouton.disabled = false; rafraichir(); if (!$('resultats').hidden) chargerResultats(true);
+}
+
+// ---------- Onglet Résultats : la réponse à chaque demande, en bref ----------
+const blobs = new Map(); // agent/nom -> URL locale du fichier
+async function fichierLocal(agent, nom) {
+  const cle = `${agent}/${nom}`; if (blobs.has(cle)) return blobs.get(cle);
+  const r = await fetch(`/api/rendus/${agent}/${encodeURIComponent(nom)}`, { headers: { 'X-QG-Jeton': JETON } });
+  if (!r.ok) throw new Error('Fichier introuvable');
+  const u = URL.createObjectURL(await r.blob()); blobs.set(cle, u); return u;
+}
+const SOURCES = { qg: 'Demande au QG', plan: 'Plan relu', reunion: 'Suite de réunion', direct: 'Tâche directe' };
+const ETATS_MISSION = { 'en cours': ['EN COURS', 'jeu'], 'synthèse': ['SYNTHÈSE…', 'jeu'], 'terminée': ['RÉPONDU', 'ok'], 'en partie': ['EN PARTIE', ''], 'échec': ['ÉCHEC', 'ko'] };
+let signatureResultats = '';
+function ouvrirResultats() { ouvrirVolet('resultats'); signatureResultats = ''; chargerResultats(); }
+$('bResultats').addEventListener('click', () => ouvrirResultats());
+async function chargerResultats(force) {
+  const liste = await appel('/api/missions').catch(() => null); if (!liste) return;
+  const sig = JSON.stringify(liste.map((m) => [m.id, m.etat, m.synthese.length, m.taches.map((t) => [t.etat, Math.round(t.progression * 20)])]));
+  if (!force && sig === signatureResultats) return; signatureResultats = sig;
+  $('listeResultats').replaceChildren(...(liste.length ? liste.map(carteMission) : [el('p', { class: 'note' }, 'Aucune demande pour l\'instant. Écris au QG dans la barre du bas.')]));
+}
+function carteMission(m) {
+  const [etiquette, classe] = ETATS_MISSION[m.etat] ?? [m.etat, ''];
+  const faites = m.taches.filter((t) => !['en jeu', 'en attente'].includes(t.etat)).length;
+  const corps = [];
+  if (m.synthese) corps.push(el('div', { class: 'synthese' }, ...markdown(m.synthese)));
+  else if (m.etat === 'synthèse') corps.push(el('p', { class: 'note' }, `${nomDe(EQUIPE.repartiteur)} rassemble les rendus et rédige la réponse…`));
+  else if (m.taches.length) {
+    const moy = m.taches.reduce((n, t) => n + t.progression, 0) / m.taches.length;
+    corps.push(el('div', { class: 'encours' }, el('strong', {}, `${faites} sur ${m.taches.length} tâches finies · ${pourcent(moy)}`), el('div', { class: 'barre' }, el('i', { style: `width:${Math.round(moy * 100)}%` }))));
+  }
+  const equipes = (m.equipes ?? []).map((e) => { const d = EQUIPE.departements.find((x) => x.id === e.departement); return d ? el('span', { class: 'puce', style: `border-color:${d.couleur};color:${d.couleur}` }, `${d.nom}${e.responsable ? ` · ${nomDe(e.responsable)}` : ''}`) : null; }).filter(Boolean);
+  return el('article', { class: 'mission' },
+    el('div', { class: 'enTete' }, el('span', { class: `etat ${classe}` }, etiquette), el('small', {}, `${heure(m.creee)} · ${SOURCES[m.source] ?? ''} · ${dollars(m.cout)}`)),
+    el('h3', {}, m.objectif),
+    ...(m.analyse ? [el('p', { class: 'note' }, `Besoin compris : ${m.analyse}`)] : []),
+    ...(equipes.length ? [el('div', { class: 'puces' }, ...equipes)] : []),
+    ...corps,
+    ...(m.taches.length ? [el('details', { open: m.etat !== 'terminée' ? '' : null }, el('summary', {}, `Le détail par agent (${m.taches.length})`), ...m.taches.map(carteRendu))] : []));
+}
+function carteRendu(t) {
+  const [etiquette, classe] = ETATS[t.etat] ?? [t.etat, ''];
+  const a = EQUIPE.agents.find((x) => x.id === t.agent);
+  const fichiers = (t.fichiers ?? []).map((f) => {
+    if (f.image) {
+      const img = el('img', { alt: f.nom, class: 'capture' });
+      fichierLocal(t.agent, f.nom).then((u) => { img.src = u; img.addEventListener('click', () => window.open(u, '_blank', 'noopener')); }).catch(() => img.remove());
+      return img;
+    }
+    return el('button', { type: 'button', class: 'second petit', onclick: async () => { try { window.open(await fichierLocal(t.agent, f.nom), '_blank', 'noopener'); } catch { /* fichier disparu */ } } }, f.nom);
+  });
+  return el('div', { class: 'rendu' },
+    el('div', { class: 'enTete' }, el('strong', {}, `${a?.nom ?? t.agent} · ${a?.poste ?? ''}`), el('span', { class: `etat ${classe}` }, etiquette)),
+    el('p', { class: 'consigne' }, t.consigne.length > 220 ? `${t.consigne.slice(0, 219)}…` : t.consigne),
+    ...(t.etat === 'en jeu' || t.etat === 'en attente'
+      ? [el('div', { class: 'barre' }, el('i', { style: `width:${Math.round(t.progression * 100)}%` })), el('small', {}, t.action || '')]
+      : [el('div', { class: 'resume' }, ...markdown(t.resume || 'Pas de rendu.'))]),
+    ...(t.liens?.length ? [el('div', { class: 'puces' }, ...t.liens.map((l) => el('a', { class: 'puce', href: l, target: '_blank', rel: 'noopener noreferrer' }, l.replace(/^https?:\/\//, '').slice(0, 50))))] : []),
+    ...(fichiers.length ? [el('div', { class: 'fichiers' }, ...fichiers)] : []),
+    el('div', { class: 'boutons' }, el('button', { type: 'button', class: 'second', onclick: () => ouvrirJournal(t.id) }, 'Comment il a fait')));
+}
+
 $('fRepartir').addEventListener('submit', (e) => { e.preventDefault(); const o = $('tObjectif').value.trim(); if (o) repartir(o, e.submitter); });
-$('fPlan').addEventListener('submit', (e) => { e.preventDefault(); lancerPropositions($('plan'), 'p', $('planMessage')); });
+$('fPlan').addEventListener('submit', (e) => { e.preventDefault(); lancerPropositions($('plan'), 'p', $('planMessage'), $('tObjectif').value.trim(), 'plan'); });
 $('fDirect').addEventListener('submit', async (e) => {
   e.preventDefault(); const consigne = $('tDirect').value.trim(); if (!consigne) return;
   try { await appel('/api/taches', { agent: $('sAgent').value, consigne }); $('tDirect').value = ''; direBulle(gens.get($('sAgent').value), 'Reçu, je m\'y mets', 4); }
@@ -735,11 +902,19 @@ function afficherReunion(r) {
   const t = r.tachesProposees ?? [];
   propositions(t, $('proposees'), 'r'); $('fProposees').hidden = !t.length;
 }
-$('fProposees').addEventListener('submit', (e) => { e.preventDefault(); lancerPropositions($('proposees'), 'r', $('rEtat')); });
+$('fProposees').addEventListener('submit', (e) => { e.preventDefault(); lancerPropositions($('proposees'), 'r', $('rEtat'), 'Suite de la réunion de suivi', 'reunion'); });
 // Markdown simple, construit en éléments (jamais en HTML brut).
 function markdown(texte) {
   const sortie = []; let liste = null;
-  const enligne = (t) => { const f = document.createDocumentFragment(); t.split(/(\*\*[^*]+\*\*)/).forEach((m) => f.append(/^\*\*.+\*\*$/.test(m) ? el('strong', {}, m.slice(2, -2)) : m)); return f; };
+  const enligne = (t) => {
+    const f = document.createDocumentFragment();
+    t.split(/(\*\*[^*]+\*\*|\[[^\]]{1,200}\]\(https?:\/\/[^\s)]+\)|https?:\/\/[^\s)<>"']+)/).forEach((m) => {
+      const lien = m.match(/^\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)$/) ?? (/^https?:\/\//.test(m) ? [m, m, m] : null);
+      if (lien) f.append(el('a', { href: lien[2], target: '_blank', rel: 'noopener noreferrer' }, lien[1]));
+      else f.append(/^\*\*.+\*\*$/.test(m) ? el('strong', {}, m.slice(2, -2)) : m);
+    });
+    return f;
+  };
   for (const ligne of texte.split(/\r?\n/)) {
     const l = ligne.trim(), puce = l.match(/^[-*•]\s+(.*)/), num = l.match(/^\d+[.)]\s+(.*)/);
     if (puce || num) {
@@ -770,7 +945,7 @@ $('commande').addEventListener('submit', (e) => {
     if (a) { cible = a.id; texte = arobase[2]; }
   }
   $('cTexte').value = '';
-  if (!cible) { repartir(texte, e.submitter); return; }
+  if (!cible) { demander(texte, e.submitter); return; }
   ouvrirAgent(cible); voler(gens.get(cible).g.position, 24); discuter(cible, texte, e.submitter);
 });
 {
@@ -819,6 +994,7 @@ async function rafraichir() {
         if (!(f.etat === 'terminée' && !doux.matches && allerBuvette(p, hasard(10, 20)))) rentrer(p);
       }, 4000);
     }
+    if (match && (Object.keys(etat.agents).length || etat.reunion)) finirMatch(true); // le travail passe avant le match
     organiserCercles(etat.agents);
     const r = etat.reunion; const avant = reunionEnCours; reunionEnCours = Boolean(r);
     if (r) { for (const id of r.participants) if (!invites.has(id)) inviter([id], false, true); }
@@ -829,8 +1005,132 @@ async function rafraichir() {
     if (!$('bureau').hidden) chargerToutes();
     if (!$('reunion').hidden && reunionEnCours) chargerReunions();
     if (journalOuvert) majJournal();
+    if (!$('resultats').hidden) chargerResultats();
   } catch { /* serveur arrêté : on réessaie au prochain tour */ }
 }
+
+// ---------- Les matchs de détente entre équipes ----------
+const dispo = (p) => !p.enReunion && !p.enMatch && !p.travail && !p.mission && ['poste', 'arrive', 'pause'].includes(p.etat);
+const FORMATIONS = {
+  foot: [[-20, 0], [-12, -6], [-12, 6], [-5, 0]], hand: [[-20, 0], [-12, -6], [-12, 6], [-6, 0]],
+  basket: [[-14, -5], [-14, 5], [-8, 0]], volley: [[-8, -5], [-8, 5], [-3, 0]],
+};
+function choisirEquipes() {
+  const conf = SPORTS[sportActuel];
+  const equipes = EQUIPE.departements.map((d) => ({ d, libres: [...gens.values()].filter((p) => p.dep.id === d.id && dispo(p)) }))
+    .filter((e) => e.libres.length >= 2).sort(() => Math.random() - 0.5);
+  if (equipes.length < 2) return null;
+  const n = Math.min(conf.joueurs, equipes[0].libres.length, equipes[1].libres.length);
+  return [equipes[0], equipes[1]].map((e) => ({ dep: e.d, joueurs: e.libres.slice(0, n) }));
+}
+function lancerMatch(forcer) {
+  if (match || reunionEnCours || Object.keys(etat.agents ?? {}).length) return 'Le terrain est pris : des agents y travaillent, ou une réunion est en cours.';
+  const equipes = choisirEquipes(); if (!equipes) return 'Pas assez de joueurs libres pour un match.';
+  const ballon = ballons.find((b) => b.userData.sport === sportActuel);
+  match = { sport: sportActuel, equipes, scores: [0, 0], ballon, debut: null, duree: forcer ? 75 : hasard(60, 90), porteur: null, prochain: 0, presents: 0 };
+  equipes.forEach((eq, cote) => eq.joueurs.forEach((p, k) => {
+    const [fx, fz] = FORMATIONS[sportActuel][k], s = cote === 0 ? 1 : -1;
+    p.enMatch = true; p.cote = cote; p.posteJeu = new THREE.Vector3(fx * s, 0, fz * s); p.cibleJeu = p.posteJeu.clone();
+    libererSiege(p); p.tasse.visible = false; p.presse = true;
+    direBulle(p, cote === 0 ? `Allez ${eq.dep.nom} !` : 'On va gagner !', 3);
+    allerA(p, 'terrain', p.posteJeu, cote === 0 ? Math.PI / 2 : -Math.PI / 2, () => { if (p.enMatch && match) { p.etat = 'joue'; match.presents += 1; } else rentrer(p); }, lieuTerrain(p.posteJeu));
+  }));
+  lancerBallon(ballon, new THREE.Vector3(0, ballon.userData.r, 0), 2, 3);
+  majTableau(); return null;
+}
+function finirMatch(interrompu) {
+  const m = match; if (!m) return; match = null;
+  const [a, b] = m.equipes;
+  if (m.debut) appel('/api/matchs', { sport: m.sport, equipeA: a.dep.id, equipeB: b.dep.id, scoreA: m.scores[0], scoreB: m.scores[1], interrompu }).then(() => { if (!$('matchs').hidden) chargerMatchs(); }).catch(() => {});
+  for (const eq of m.equipes) for (const p of eq.joueurs) {
+    p.enMatch = false;
+    if (!interrompu) direBulle(p, m.scores[eq === a ? 0 : 1] > m.scores[eq === a ? 1 : 0] ? 'Victoire !' : m.scores[0] === m.scores[1] ? 'Match nul' : 'Revanche demain', 4);
+    if (!p.enReunion && p.etat !== 'marche') { if (!interrompu && Math.random() < 0.5 && allerBuvette(p, hasard(15, 30))) continue; rentrer(p); }
+  }
+  rangerBallons(); majTableau();
+}
+// Le jeu : passes, tirs et buts, à grands traits.
+function jouerMatch(dt) {
+  const m = match; if (!m) return;
+  const tous = m.equipes.flatMap((e) => e.joueurs), maintenant = performance.now() / 1000;
+  if (!m.debut) { if (m.presents >= tous.length || tous.every((p) => p.etat === 'joue')) { m.debut = maintenant; m.porteur = m.equipes[0].joueurs.at(-1); m.prochain = maintenant + 1; } else return; }
+  if (maintenant - m.debut > m.duree) { finirMatch(false); return; }
+  const b = m.ballon, conf = SPORTS[m.sport];
+  // le porteur garde le ballon ; les autres suivent le jeu
+  for (const p of tous) {
+    const s = p.cote === 0 ? 1 : -1, versBallon = b.position.x * 0.35;
+    p.cibleJeu.set(m.sport === 'volley' ? Math.min(-1.5, Math.max(-10, p.posteJeu.x * s + versBallon * s)) * s : p.posteJeu.x + versBallon + hasard(-0.05, 0.05), 0, p.posteJeu.z + (b.position.z - p.posteJeu.z) * 0.25);
+  }
+  if (m.porteur && !b.userData.vol) {
+    const p = m.porteur.g.position;
+    b.position.set(p.x + (m.porteur.cote === 0 ? 0.6 : -0.6), m.sport === 'basket' ? b.userData.r + Math.abs(Math.sin(maintenant * 7)) * 0.9 : m.sport === 'foot' ? b.userData.r : 1.3, p.z);
+  }
+  if (maintenant < m.prochain || b.userData.vol || !m.porteur) return;
+  const porteur = m.porteur, cote = porteur.cote, coequipiers = m.equipes[cote].joueurs.filter((x) => x !== porteur);
+  const s = cote === 0 ? 1 : -1, tir = Math.random() < (m.sport === 'volley' ? 0.55 : 0.35);
+  if (!tir && coequipiers.length) { // passe
+    const r = coequipiers[Math.floor(Math.random() * coequipiers.length)]; m.porteur = null;
+    lancerBallon(b, r.g.position.clone().setY(1), 0.7, m.sport === 'foot' ? 0.4 : 1.5); b.userData.vol.fini = () => { m.porteur = r; };
+    m.prochain = maintenant + hasard(0.9, 1.8); return;
+  }
+  // tir (ou attaque au volley)
+  const marque = Math.random() < conf.chance;
+  const cible = m.sport === 'basket' ? new THREE.Vector3(s * 21.25, 3.2, 0) : m.sport === 'volley' ? new THREE.Vector3(s * hasard(3, 11), b.userData.r, hasard(-10, 10))
+    : new THREE.Vector3(s * 22.2, m.sport === 'foot' ? 0.6 : 1, marque ? hasard(-1.2, 1.2) : (Math.random() < 0.5 ? -1 : 1) * hasard(3.5, 6));
+  m.porteur = null; lancerBallon(b, cible, 0.9, m.sport === 'foot' ? 1 : 2.5);
+  b.userData.vol.fini = () => {
+    const adverses = m.equipes[1 - cote].joueurs;
+    if (marque) { m.scores[cote] += conf.points(); direBulle(porteur, conf.but, 3); majTableau(); }
+    else direBulle(adverses[0], m.sport === 'volley' ? 'Défendu !' : 'Arrêté !', 2);
+    const repart = adverses[Math.floor(Math.random() * adverses.length)];
+    if (marque) lancerBallon(b, repart.g.position.clone().setY(1), 1, 2); else lancerBallon(b, repart.g.position.clone().setY(1), 0.7, 1);
+    b.userData.vol.fini = () => { m.porteur = repart; };
+  };
+  m.prochain = maintenant + hasard(1.5, 2.5);
+}
+function animerJoueur(p, t, dt) {
+  tmp.subVectors(p.cibleJeu, p.g.position); tmp.y = 0; const dist = tmp.length();
+  if (dist > 0.15) { p.g.position.addScaledVector(tmp.normalize(), Math.min(dist, 6.5 * dt)); const sv = Math.sin(t * 14 + p.phase); p.brasG.rotation.x = sv * 0.9; p.brasD.rotation.x = -sv * 0.9; p.g.position.y = Math.abs(sv) * 0.15; }
+  else { p.g.position.y = 0; p.brasG.rotation.x = p.brasD.rotation.x = 0; }
+  if (match) p.g.rotation.y = angleVers(p.g.position, match.ballon.position);
+}
+// Quand personne ne travaille, un match se lance de temps en temps ; le terrain change parfois de sport.
+let prochainMatch = performance.now() / 1000 + hasard(60, 150), prochainTerrain = performance.now() / 1000 + hasard(300, 600);
+setInterval(() => {
+  if (doux.matches || !EQUIPE) return;
+  const maintenant = performance.now() / 1000, libre = !match && !reunionEnCours && !Object.keys(etat.agents ?? {}).length;
+  if (libre && maintenant > prochainTerrain) { const autres = Object.keys(SPORTS).filter((x) => x !== sportActuel); changerTerrain(autres[Math.floor(Math.random() * autres.length)]); prochainTerrain = maintenant + hasard(420, 900); majTableau(); }
+  if (libre && maintenant > prochainMatch) { lancerMatch(false); prochainMatch = maintenant + hasard(240, 480); }
+}, 5000);
+// Le tableau d'affichage montre le match en cours, sinon l'activité du QG.
+function majTableau() { dessinerTableau(etat); }
+setInterval(() => { if (match?.debut) majTableau(); }, 1000);
+// Volet des matchs : classement et derniers résultats
+async function chargerMatchs() {
+  const liste = await appel('/api/matchs').catch(() => []);
+  const t = new Map(EQUIPE.departements.map((d) => [d.id, { d, j: 0, v: 0, n: 0, p: 0, pts: 0 }]));
+  for (const x of liste) {
+    if (x.interrompu) continue;
+    const a = t.get(x.equipeA), b = t.get(x.equipeB); if (!a || !b) continue;
+    a.j++; b.j++;
+    if (x.scoreA > x.scoreB) { a.v++; b.p++; a.pts += 3; } else if (x.scoreA < x.scoreB) { b.v++; a.p++; b.pts += 3; } else { a.n++; b.n++; a.pts++; b.pts++; }
+  }
+  const lignes = [...t.values()].filter((x) => x.j).sort((x, y) => y.pts - x.pts || y.v - x.v);
+  $('classement').replaceChildren(el('tr', {}, ...['Équipe', 'J', 'V', 'N', 'D', 'Pts'].map((h) => el('th', {}, h))),
+    ...(lignes.length ? lignes.map((x) => el('tr', {}, el('td', { style: `color:${x.d.couleur}` }, x.d.nom), el('td', {}, x.j), el('td', {}, x.v), el('td', {}, x.n), el('td', {}, x.p), el('td', {}, el('strong', {}, x.pts))))
+      : [el('tr', {}, el('td', { colspan: 6 }, 'Aucun match joué pour l\'instant.'))]));
+  const nom = (id) => EQUIPE.departements.find((d) => d.id === id)?.nom ?? id;
+  $('derniersMatchs').replaceChildren(...liste.slice(0, 30).map((x) => el('li', {},
+    el('span', {}, `${heure(x.fin)} · ${SPORTS[x.sport]?.nom ?? x.sport}${x.interrompu ? ' · interrompu' : ''}`),
+    el('span', {}, `${nom(x.equipeA)} `, el('span', { class: 'score' }, `${x.scoreA} – ${x.scoreB}`), ` ${nom(x.equipeB)}`))));
+  $('mEtat').textContent = match ? `En cours : ${SPORTS[match.sport].nom}, ${match.equipes[0].dep.nom} ${match.scores[0]} – ${match.scores[1]} ${match.equipes[1].dep.nom}.` : `Terrain du moment : ${SPORTS[sportActuel].nom}. Quand personne ne travaille, les équipes se détendent ici.`;
+}
+$('bMatchs').addEventListener('click', () => { ouvrirVolet('matchs'); chargerMatchs(); });
+$('bMatchMaintenant').addEventListener('click', () => { const pb = lancerMatch(true); $('mEtat').textContent = pb ?? 'Coup d\'envoi ! Les joueurs rejoignent le terrain.'; if (!pb) voler(new THREE.Vector3(0, 0, 0), 40); });
+$('bChangerTerrain').addEventListener('click', () => {
+  if (match) { $('mEtat').textContent = 'Un match est en cours : on change de terrain après.'; return; }
+  const ordre = Object.keys(SPORTS); changerTerrain(ordre[(ordre.indexOf(sportActuel) + 1) % ordre.length]); majTableau(); chargerMatchs();
+});
 
 // ---------- Boucle ----------
 const horloge = new THREE.Clock();
@@ -851,6 +1151,7 @@ function boucle() {
     const genant = dehors > posEnseigne.length() && cam.position.distanceTo(posEnseigne) < 42;
     e.material.opacity += ((genant ? 0.06 : 1) - e.material.opacity) * 0.15;
   }
+  animerBallons(dt); jouerMatch(dt);
   for (const p of gens.values()) { animer(p, t, dt); if (p.bulle.visible && maintenant > p.bulleFin) p.bulle.visible = false; }
   R.render(scene, cam);
 }

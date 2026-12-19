@@ -48,7 +48,7 @@
     { "id": "support", "nom": "Support", "role": "Utilisateurs, FAQ, retours terrain", "couleur": "#43B65D" }
   ],
   "agents": [
-    { "id": "ines", "nom": "Inès", "poste": "Cheffe de projet", "departement": "management", "profil": "lecture", "depots": ["monorepo"],
+    { "id": "ines", "nom": "Asmaa", "poste": "Cheffe de projet", "departement": "management", "profil": "lecture", "depots": ["monorepo"],
       "skills": ["launch", "verification-before-completion"],
       "mission": "Pilote le projet : jalons, planning des versions, répartition des tâches entre les équipes, animation des réunions de suivi, suivi des risques (carte vide, stores, coûts SMS)." },
     { "id": "yanis", "nom": "Yanis", "poste": "Tech lead (CTO)", "departement": "management", "profil": "code", "depots": ["monorepo", "api", "mobile", "web"],

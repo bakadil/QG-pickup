@@ -17,18 +17,21 @@
   <div class="score"><span id="sAttente">0</span><small>en attente</small></div>
   <div class="score argent"><span id="sDepense">0,00 $</span><small id="sPlafond">sur 10 $ aujourd'hui</small></div>
   <div class="actions">
-    <button id="bBureau" type="button">Donner une tâche</button>
+    <button id="bResultats" type="button">Résultats</button>
+    <button id="bBureau" type="button" class="second">Donner une tâche</button>
     <button id="bReunion" type="button" class="second">Réunion</button>
     <button id="bOrga" type="button" class="second">Organigramme</button>
+    <button id="bMatchs" type="button" class="second">Matchs</button>
     <button id="bMarcher" type="button" class="second">Se promener</button>
   </div>
 </header>
 
+<div id="annonce" hidden role="status"><span id="annonceTexte"></span> <button id="annonceVoir" type="button" class="petit">Voir dans Résultats</button><button id="annonceFermer" type="button" class="petit second" aria-label="Fermer l'annonce">×</button></div>
 <form id="commande" autocomplete="off">
   <label for="cCible" class="cache">À qui parler</label>
   <select id="cCible"></select>
   <label for="cTexte" class="cache">Ton message</label>
-  <input id="cTexte" type="text" placeholder="Parle au QG : un objectif à répartir, ou une question à un membre de l'équipe…">
+  <input id="cTexte" type="text" placeholder="Parle au QG : ta demande part à Asmaa, qui répartit et lance. Ou @prénom pour parler à quelqu'un…">
   <button id="cMicro" type="button" class="micro" aria-label="Dicter au micro" aria-pressed="false" hidden>Micro</button>
   <button type="submit">Envoyer</button>
 </form>
@@ -136,6 +139,24 @@
   <button class="fermerVolet" type="button" aria-label="Fermer">×</button>
   <h2 id="oTitre">Organigramme</h2>
   <div id="contenuOrga"></div>
+</aside>
+
+<aside id="resultats" class="volet" hidden aria-labelledby="resTitre">
+  <button class="fermerVolet" type="button" aria-label="Fermer">×</button>
+  <h2 id="resTitre">Résultats</h2>
+  <p class="note">Chaque demande et sa réponse, en bref. Ouvre « Le détail par agent » pour creuser, puis « Comment il a fait » pour voir son écran.</p>
+  <div id="listeResultats"></div>
+</aside>
+
+<aside id="matchs" class="volet" hidden aria-labelledby="mTitre">
+  <button class="fermerVolet" type="button" aria-label="Fermer">×</button>
+  <h2 id="mTitre">Matchs entre équipes</h2>
+  <p class="note" id="mEtat">Quand personne ne travaille, les équipes se détendent sur le terrain du moment : foot, basket, hand ou volley.</p>
+  <div class="boutons"><button id="bMatchMaintenant" type="button">Lancer un match maintenant</button><button id="bChangerTerrain" type="button" class="second">Changer de terrain</button></div>
+  <h3>Classement</h3>
+  <table id="classement"></table>
+  <h3>Derniers matchs</h3>
+  <ol id="derniersMatchs" class="matchs"></ol>
 </aside>
 
 <div id="journal" hidden role="dialog" aria-labelledby="jTitre">

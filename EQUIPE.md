@@ -7,7 +7,7 @@ _Pilotage, tech leads et managers des équipes_
 
 | Agent | Poste | Accès | Skills |
 |---|---|---|---|
-| Inès | Cheffe de projet | lecture | launch, verification-before-completion |
+| Asmaa | Cheffe de projet | lecture | launch, verification-before-completion |
 | Yanis | Tech lead (CTO) | code | expo-overview, differential-review, supabase-postgres-best-practices |
 | Karim | Product owner | lecture | product-marketing, customer-research, onboarding |
 | Sarah | Responsable marketing et communication | lecture | marketing-plan, launch, product-marketing |
@@ -100,6 +100,6 @@ _Utilisateurs, FAQ, retours terrain_
 |---|---|---|---|
 | Anaïs | Responsable support | lecture | onboarding, churn-prevention, customer-research |
 
-La cheffe de projet qui répartit les objectifs : **Inès**.
+La cheffe de projet qui répartit les objectifs : **Asmaa**.
 
 Profils d'accès : `lecture` (lit les dépôts et le web), `lecture-stricte` (lit, sans accès au web), `audit` (lit et lance les vérifications), `code` (modifie du code dans sa copie de travail). Aucun profil ne peut pousser, effacer ni lire un `.env`.
