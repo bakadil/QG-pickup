@@ -1,0 +1,73 @@
+{
+  "profils": {
+    "lecture": {
+      "description": "Lit les dépôts et le web, écrit seulement dans son dossier.",
+      "outils": ["Read", "Grep", "Glob", "Write", "Edit", "WebSearch", "WebFetch"],
+      "autorises": ["Write(./**)", "Edit(./**)", "WebSearch", "WebFetch"],
+      "interdits": ["Read(**/.env*)", "Bash"]
+    },
+    "lecture-stricte": {
+      "description": "Lit les dépôts, écrit seulement ses rendus. Pas de web.",
+      "outils": ["Read", "Grep", "Glob", "Write", "Edit"],
+      "autorises": ["Write(./**)", "Edit(./**)"],
+      "interdits": ["Read(**/.env*)", "Bash", "WebFetch", "WebSearch"]
+    },
+    "audit": {
+      "description": "Lecture seule sur les dépôts, peut lancer pnpm audit et git log.",
+      "outils": ["Read", "Grep", "Glob", "Write", "Edit", "Bash"],
+      "autorises": ["Write(./**)", "Edit(./**)", "Bash(pnpm audit:*)", "Bash(git log:*)", "Bash(git status:*)", "Bash(git diff:*)"],
+      "interdits": ["Read(**/.env*)", "Bash(git push:*)", "Bash(git reset:*)", "Bash(rm:*)", "Bash(del:*)", "Bash(docker:*)"]
+    },
+    "code": {
+      "description": "Travaille dans sa copie de travail (agents/<id>/travail), lance les tests, commit sans push.",
+      "outils": ["Read", "Grep", "Glob", "Write", "Edit", "Bash"],
+      "autorises": [
+        "Write(./**)", "Edit(./**)",
+        "Bash(pnpm test:*)", "Bash(pnpm install:*)", "Bash(pnpm -r typecheck:*)", "Bash(pnpm typecheck:*)", "Bash(pnpm lint:*)",
+        "Bash(git status:*)", "Bash(git diff:*)", "Bash(git log:*)", "Bash(git add:*)", "Bash(git commit:*)", "Bash(git switch:*)", "Bash(git branch:*)"
+      ],
+      "interdits": [
+        "Read(**/.env*)", "Bash(git push:*)", "Bash(git reset:*)", "Bash(git rebase:*)", "Bash(git checkout main:*)",
+        "Bash(rm:*)", "Bash(del:*)", "Bash(rmdir:*)", "Bash(docker compose down:*)", "Bash(curl:*)", "Bash(npx:*)"
+      ]
+    }
+  },
+  "poles": [
+    { "id": "vestiaire", "nom": "Le Vestiaire", "role": "Produit", "couleur": "#43B65D" },
+    { "id": "technique", "nom": "Le Centre technique", "role": "Développement", "couleur": "#FF6A2B" },
+    { "id": "var", "nom": "La Salle VAR", "role": "Qualité et sécurité", "couleur": "#F3EDE0" },
+    { "id": "atelier", "nom": "L'Atelier du traceur", "role": "Design et langues", "couleur": "#FF7AB6" },
+    { "id": "buvette", "nom": "La Buvette", "role": "Croissance et lancement", "couleur": "#D5F03C" },
+    { "id": "local", "nom": "Le Local technique", "role": "Exploitation", "couleur": "#D9A066" }
+  ],
+  "agents": [
+    { "id": "coach", "nom": "Le Coach", "pole": "vestiaire", "poste": "Chef de produit", "profil": "lecture", "depots": ["monorepo"],
+      "mission": "Tenir la feuille de route, trier les retours (garder, changer, ajouter), rédiger les décisions datées et les hypothèses à valider. Tu proposes, tu ne modifies jamais les spécifications toi-même." },
+    { "id": "analyste", "nom": "L'Analyste", "pole": "vestiaire", "poste": "Retours et indicateurs", "profil": "lecture", "depots": ["monorepo"],
+      "mission": "Synthétiser les retours des testeurs, définir et suivre les indicateurs (matchs créés, taux de remplissage, joueurs revenus à J+7), lire les rapports des carnets de tests." },
+    { "id": "meneur", "nom": "Le Meneur", "pole": "technique", "poste": "Architecte, référent monorepo", "profil": "code", "depots": ["monorepo", "api", "mobile", "web"],
+      "mission": "Garder la cohérence entre le monorepo et les trois dépôts extraits, reporter packages/shared, relire les plans des autres agents techniques, veiller au TypeScript strict et à l'atomicité des inscriptions." },
+    { "id": "ailier", "nom": "L'Ailier", "pole": "technique", "poste": "Mobile (Expo, React Native)", "profil": "code", "depots": ["mobile", "monorepo"],
+      "mission": "Écrans de l'application mobile, development build (MapLibre natif), préparation d'EAS Build pour iOS, notifications push, performances." },
+    { "id": "pivot", "nom": "Le Pivot", "pole": "technique", "poste": "API et base de données", "profil": "code", "depots": ["api", "monorepo"],
+      "mission": "Services Fastify, migrations PostgreSQL/PostGIS, tests de concurrence (50 inscriptions sur 1 place : une seule réussit), e-mails SMTP." },
+    { "id": "passeur", "nom": "Le Passeur", "pole": "technique", "poste": "Front web (Angular)", "profil": "code", "depots": ["web", "monorepo"],
+      "mission": "Parité du front Angular avec le mobile, carte MapLibre GL JS, référencement des pages publiques." },
+    { "id": "arbitre", "nom": "L'Arbitre", "pole": "var", "poste": "QA, carnets de non-régression", "profil": "code", "depots": ["monorepo", "api", "mobile", "web"],
+      "mission": "Faire tourner et étendre les carnets de non-régression (API et parcours navigateur), écrire un test pour chaque bogue avant sa correction, rédiger le rapport de version." },
+    { "id": "gardien", "nom": "Le Gardien", "pole": "var", "poste": "Sécurité et données personnelles", "profil": "audit", "depots": ["monorepo", "api", "mobile", "web"],
+      "mission": "Audit de sécurité avant chaque version, secrets, dépendances, position des joueurs jamais exposée, GPS retiré des photos, RGPD et loi marocaine 09-08, politique de confidentialité pour les stores." },
+    { "id": "traceur", "nom": "Le Traceur", "pole": "atelier", "poste": "Direction créative", "profil": "lecture-stricte", "depots": ["monorepo"],
+      "mission": "Faire respecter « le terrain » (un accent = un sport, D29), passer la liste 5.4 sur chaque écran, maquettes avant code, accessibilité en plein soleil." },
+    { "id": "speaker", "nom": "Le Speaker", "pole": "atelier", "poste": "Textes et traductions", "profil": "lecture-stricte", "depots": ["monorepo"],
+      "mission": "Microtextes au ton vestiaire, clés i18n en français, anglais et arabe (droite à gauche), aucune chaîne en dur. Tu proposes les clés dans ton rendu." },
+    { "id": "recruteur", "nom": "Le Recruteur", "pole": "buvette", "poste": "Adoption locale", "profil": "lecture", "depots": ["monorepo"],
+      "mission": "Résoudre la carte vide : villes de lancement, clubs et associations partenaires, matchs récurrents d'amorçage, parrainage par invités, ambassadeurs de quartier." },
+    { "id": "vitrine", "nom": "La Vitrine", "pole": "buvette", "poste": "Stores et ASO", "profil": "lecture", "depots": ["monorepo"],
+      "mission": "Fiches App Store et Google Play en français, anglais et arabe, captures au style terrain, formulaires de confidentialité, exigences de signalement et blocage, suivi de la validation." },
+    { "id": "crieur", "nom": "Le Crieur", "pole": "buvette", "poste": "Contenu et réseaux", "profil": "lecture", "depots": ["monorepo"],
+      "mission": "Calendrier éditorial (Instagram, TikTok, groupes de quartier), annonces des matchs d'amorçage, textes du site vitrine, e-mails d'accueil et de relance (brouillons)." },
+    { "id": "intendant", "nom": "L'Intendant", "pole": "local", "poste": "CI/CD, hébergement, coûts", "profil": "lecture", "depots": ["monorepo", "api"],
+      "mission": "GitHub Actions et Jenkins, VPS Hostinger, sauvegardes, supervision, comparatif des fournisseurs SMS et e-mails (Maroc et France), domaine. Aucun accès au VPS : tu proposes." }
+  ]
+}

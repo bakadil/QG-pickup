@@ -1,0 +1,92 @@
+:root{color-scheme:dark;--bitume:#16130F;--surf:#211C17;--surf2:#2C251E;--ligne:#463D33;--controle:#857864;--craie:#F3EDE0;--craie2:#B9AF9D;--alerte:#F25A5C;--foot:#43B65D;--basket:#FF6A2B;--tennis:#D5F03C;--padel:#FF7AB6}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--bitume);color:var(--craie);font:16px/1.5 "Bricolage Grotesque",system-ui,sans-serif;overflow:hidden}
+h2,h3,.marque,.score span{font-family:"Big Shoulders Display",Impact,sans-serif;line-height:1.05;margin:0}
+button{font:inherit;cursor:pointer}
+button:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid var(--tennis);outline-offset:2px}
+.cache{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+#scene{position:fixed;inset:0}
+#scene canvas{display:block}
+
+#tableau{position:fixed;top:12px;left:12px;right:12px;display:flex;flex-wrap:wrap;align-items:stretch;gap:2px;background:#0d0b09;border:2px solid var(--ligne);border-radius:6px;padding:2px;max-width:980px}
+#tableau>div{padding:6px 14px;background:var(--surf)}
+.marque{font-size:28px;font-weight:900;display:flex;align-items:center}
+.score{display:flex;align-items:baseline;gap:8px}
+.score span{font-size:34px;font-weight:900;color:var(--basket);font-variant-numeric:tabular-nums}
+.score.argent span{color:var(--tennis)}
+.score small{color:var(--craie2);font-size:14px}
+#tableau .actions{display:flex;gap:6px;align-items:center;margin-left:auto;background:none}
+.actions button,form button{min-height:44px;padding:6px 14px;background:var(--craie);color:var(--bitume);border:0;border-radius:4px;font-weight:600}
+.actions button.second{background:var(--surf2);color:var(--craie);border:2px solid var(--controle)}
+
+#aide,#infoMarche,#proche{position:fixed;left:50%;transform:translateX(-50%);bottom:16px;margin:0;padding:8px 14px;background:rgba(13,11,9,.85);border-radius:4px;color:var(--craie2);font-size:14px;text-align:center;max-width:92vw}
+#proche{bottom:60px;color:var(--craie);font-weight:600}
+#viseur{position:fixed;left:50%;top:50%;width:14px;height:14px;margin:-7px 0 0 -7px;border:2px solid var(--craie);border-radius:50%;pointer-events:none}
+
+#panneau,#feuille,.volet{position:fixed;top:0;right:0;bottom:0;width:min(440px,100vw);background:var(--surf);border-left:4px solid var(--accent,var(--craie));padding:20px 20px 24px;overflow-y:auto;box-shadow:-12px 0 30px rgba(0,0,0,.4)}
+#fermer,#fermerFeuille,#fermerJournal{position:absolute;top:10px;right:10px;width:44px;height:44px;background:none;border:2px solid var(--ligne);border-radius:4px;color:var(--craie);font-size:24px;line-height:1}
+.pole{margin:0;color:var(--accent);font-weight:600;font-size:14px}
+#pNom{font-size:44px;font-weight:900;margin-top:2px}
+.poste{margin:2px 0 10px;color:var(--craie2)}
+details{margin:10px 0;border-top:1px dashed var(--ligne);border-bottom:1px dashed var(--ligne);padding:8px 0}
+summary{font-weight:600;min-height:32px}
+#pOutils{font-size:14px;color:var(--craie2);margin:6px 0 0}
+.onglets{display:flex;gap:6px;margin:14px 0 8px}
+.onglets button{flex:1;min-height:44px;background:var(--surf2);color:var(--craie);border:2px solid var(--ligne);border-radius:4px;font-family:"Big Shoulders Display",sans-serif;font-weight:700;font-size:20px}
+.onglets button[aria-selected=true]{background:var(--craie);color:var(--bitume);border-color:var(--craie)}
+.note{font-size:14px;color:var(--craie2);margin:4px 0 10px}
+textarea{width:100%;font:16px/1.4 inherit;font-family:inherit;background:var(--bitume);color:var(--craie);border:2px solid var(--controle);border-radius:4px;padding:10px;resize:vertical}
+form{display:grid;gap:8px;margin-bottom:14px}
+form button{justify-self:end}
+form button:disabled{opacity:.6;cursor:wait}
+#fil{display:grid;gap:8px;margin-bottom:10px}
+.msg{padding:10px 12px;border-radius:4px;white-space:pre-wrap;font-size:15px}
+.msg.aba{background:var(--surf2);justify-self:end;max-width:85%}
+.msg.agent{background:var(--bitume);border-left:3px solid var(--accent)}
+.msg.erreur{background:#3a1717;border-left:3px solid var(--alerte)}
+h3{font-size:24px;margin:16px 0 8px}
+#listeTaches{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.tache{background:var(--bitume);border:1px solid var(--ligne);border-radius:4px;padding:10px 12px}
+.tache .tete{display:flex;justify-content:space-between;gap:8px;font-size:14px;color:var(--craie2)}
+.tache .etat{font-weight:600;color:var(--craie)}
+.tache .etat.jeu{color:var(--basket)}.tache .etat.ok{color:var(--foot)}.tache .etat.ko{color:var(--alerte)}
+.tache p{margin:6px 0;white-space:pre-wrap;font-size:15px}
+.tache .res{max-height:180px;overflow:auto;color:var(--craie2)}
+.tache .boutons{display:flex;gap:6px}
+.tache .boutons button{min-height:36px;padding:4px 10px;background:none;border:2px solid var(--controle);color:var(--craie);border-radius:4px;font-size:14px}
+.tampon{display:inline-block;transform:rotate(-4deg);border:2px solid currentColor;padding:0 6px;font-family:"Big Shoulders Display",sans-serif;font-weight:900;letter-spacing:.04em}
+
+#feuille{width:min(560px,100vw);border-left-color:var(--craie)}
+#fTitre{font-size:40px;font-weight:900;margin-bottom:12px}
+.ligneEquipe{display:grid;grid-template-columns:12px minmax(0,1fr) auto;gap:4px 10px;align-items:center;padding:8px 0;border-bottom:1px dashed var(--ligne)}
+.ligneEquipe button{min-height:40px;background:none;border:2px solid var(--controle);color:var(--craie);border-radius:4px;padding:2px 10px}
+.pastille{width:12px;height:12px;border-radius:2px}
+.ligneEquipe small{grid-column:2;color:var(--craie2);font-size:13px}
+.poleTitre{font-family:"Big Shoulders Display",sans-serif;font-size:22px;font-weight:900;margin:16px 0 2px}
+
+#journal{position:fixed;inset:0;background:rgba(0,0,0,.6);display:grid;place-items:center;padding:16px}
+#journal[hidden]{display:none}
+#journal .boite{position:relative;background:var(--surf);border:2px solid var(--ligne);border-radius:6px;width:min(820px,100%);max-height:86vh;overflow:auto;padding:20px}
+#jContenu{font-size:14px;display:grid;gap:4px}
+#jContenu div{white-space:pre-wrap;padding:4px 8px;border-left:3px solid var(--ligne)}
+#jContenu .outil{border-color:var(--basket);color:var(--craie2);font-family:ui-monospace,Consolas,monospace;font-size:13px}
+#jContenu .refus{border-color:var(--alerte);color:var(--alerte)}
+
+@media(max-width:700px){.score small{display:none}#tableau .actions{margin-left:0;width:100%}.marque{font-size:22px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+.volet{width:min(600px,100vw);border-left-color:var(--tennis)}
+.volet h2{font-size:40px;font-weight:900;margin-bottom:12px}
+.fermerVolet{position:absolute;top:10px;right:10px;width:44px;height:44px;background:none;border:2px solid var(--ligne);border-radius:4px;color:var(--craie);font-size:24px;line-height:1}
+select{font:16px inherit;font-family:inherit;min-height:44px;background:var(--bitume);color:var(--craie);border:2px solid var(--controle);border-radius:4px;padding:6px 10px}
+#plan,#toutesTaches,#anciennes{list-style:none;margin:0 0 10px;padding:0;display:grid;gap:8px}
+#plan li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 10px;align-items:start;background:var(--bitume);border:1px solid var(--ligne);border-radius:4px;padding:10px}
+#plan li input[type=checkbox]{width:22px;height:22px;margin-top:10px;accent-color:var(--tennis)}
+#plan li .champs{display:grid;gap:6px}
+#compteRendu{background:var(--bitume);border:1px solid var(--ligne);border-radius:4px;padding:6px 16px;margin:6px 0 10px}
+#compteRendu:empty{display:none}
+#compteRendu h1{font:900 30px/1.05 "Big Shoulders Display",sans-serif;margin:10px 0}
+#compteRendu h2{font-size:24px;margin:14px 0 4px;color:var(--tennis)}
+#compteRendu p,#compteRendu li{margin:3px 0;font-size:15px}
+#compteRendu ul,#compteRendu ol{margin:0;padding-left:20px}
+#anciennes button{width:100%;text-align:left;min-height:44px;background:var(--bitume);color:var(--craie);border:1px solid var(--ligne);border-radius:4px;padding:8px 12px}

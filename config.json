@@ -1,0 +1,19 @@
+{
+  "port": 4317,
+  "modele": "sonnet",
+  "plafondTacheUSD": 2,
+  "plafondDiscussionUSD": 0.25,
+  "plafondReunionUSD": 1,
+  "plafondJourUSD": 10,
+  "tachesSimultanees": 4,
+  "claude": "",
+  "depots": {
+    "monorepo": "",
+    "api": "",
+    "mobile": "",
+    "web": ""
+  },
+  "connecteurs": {
+    "_explication": "Vide par défaut : aucun agent n'a de connecteur. Pour en donner un, ajoute ici l'id de l'agent et la liste exacte des outils MCP autorisés (lecture ou brouillon uniquement), par exemple \"crieur\": [\"mcp__gmail__create_draft\"]. Tout outil absent de la liste est refusé."
+  }
+}

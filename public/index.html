@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="qg-jeton" content="__JETON__">
+<title>QG Pick'Up</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;900&family=Bricolage+Grotesque:wght@400;600&display=swap">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div id="scene" aria-label="Le stade du QG en 3D"></div>
+
+<header id="tableau" aria-live="polite">
+  <div class="marque">QG PICK'UP</div>
+  <div class="score"><span id="sEnJeu">0</span><small>en jeu</small></div>
+  <div class="score"><span id="sAttente">0</span><small>sur le banc</small></div>
+  <div class="score argent"><span id="sDepense">0,00 $</span><small id="sPlafond">sur 10 $ aujourd'hui</small></div>
+  <div class="actions">
+    <button id="bBureau" type="button">Donner une tâche</button>
+    <button id="bReunion" type="button" class="second">Réunion de suivi</button>
+    <button id="bMarcher" type="button" class="second">Descendre sur le terrain</button>
+    <button id="bEquipe" type="button" class="second">La feuille de match</button>
+  </div>
+</header>
+
+<p id="aide">Glisser pour tourner, molette pour zoomer. Clique sur un joueur pour lui parler.</p>
+<div id="viseur" hidden></div>
+<p id="infoMarche" hidden>Z Q S D ou flèches pour marcher · Maj pour courir · E pour parler au joueur en face · Échap pour remonter</p>
+<p id="proche" hidden></p>
+
+<aside id="panneau" hidden aria-labelledby="pNom">
+  <button id="fermer" type="button" aria-label="Fermer">×</button>
+  <p id="pPole" class="pole"></p>
+  <h2 id="pNom"></h2>
+  <p id="pPoste" class="poste"></p>
+  <p id="pMission"></p>
+  <details>
+    <summary>Ses outils</summary>
+    <p id="pOutils"></p>
+  </details>
+  <div class="onglets" role="tablist">
+    <button role="tab" id="oDiscuter" aria-selected="true" type="button">Discuter</button>
+    <button role="tab" id="oTache" aria-selected="false" type="button">Confier une tâche</button>
+  </div>
+  <section id="vDiscuter">
+    <p class="note">Sans outils et sans enregistrement. Plafond : 0,25 $ par réponse.</p>
+    <div id="fil"></div>
+    <form id="fDiscuter">
+      <label for="tMessage" class="cache">Ton message</label>
+      <textarea id="tMessage" rows="3" placeholder="Pose ta question…"></textarea>
+      <button type="submit">Envoyer</button>
+    </form>
+  </section>
+  <section id="vTache" hidden>
+    <p class="note" id="nTache"></p>
+    <form id="fTache">
+      <label for="tConsigne" class="cache">Consigne</label>
+      <textarea id="tConsigne" rows="4" placeholder="Ex. : liste les hypothèses H encore ouvertes et propose une réponse pour chacune."></textarea>
+      <button type="submit">Confier</button>
+    </form>
+    <h3>Ses tâches</h3>
+    <ol id="listeTaches"></ol>
+  </section>
+</aside>
+
+<aside id="feuille" hidden aria-labelledby="fTitre">
+  <button id="fermerFeuille" type="button" aria-label="Fermer">×</button>
+  <h2 id="fTitre">La feuille de match</h2>
+  <div id="contenuFeuille"></div>
+</aside>
+
+<aside id="bureau" class="volet" hidden aria-labelledby="bTitre">
+  <button class="fermerVolet" type="button" aria-label="Fermer">×</button>
+  <h2 id="bTitre">Donner une tâche</h2>
+  <div class="onglets" role="tablist">
+    <button role="tab" id="oRepartir" aria-selected="true" type="button">Le Coach répartit</button>
+    <button role="tab" id="oDirect" aria-selected="false" type="button">À un joueur précis</button>
+  </div>
+  <section id="vRepartir">
+    <p class="note">Donne un objectif. Le Coach propose une tâche par joueur concerné ; tu coches, tu corriges, puis tu lances. Plafond : 0,25 $ pour le plan, puis 2 $ par tâche.</p>
+    <form id="fRepartir">
+      <label for="tObjectif" class="cache">Objectif</label>
+      <textarea id="tObjectif" rows="4" placeholder="Ex. : préparer la bêta fermée à Casablanca pour fin janvier."></textarea>
+      <button type="submit">Répartir</button>
+    </form>
+    <p id="planMessage" class="note"></p>
+    <form id="fPlan" hidden>
+      <ol id="plan"></ol>
+      <button type="submit">Lancer les tâches cochées</button>
+    </form>
+  </section>
+  <section id="vDirect" hidden>
+    <form id="fDirect">
+      <label for="sAgent">Joueur</label>
+      <select id="sAgent"></select>
+      <label for="tDirect" class="cache">Consigne</label>
+      <textarea id="tDirect" rows="4" placeholder="La consigne, et le rendu attendu."></textarea>
+      <button type="submit">Confier</button>
+    </form>
+  </section>
+  <h3>Toutes les tâches</h3>
+  <ol id="toutesTaches"></ol>
+</aside>
+
+<aside id="reunion" class="volet" hidden aria-labelledby="rTitre">
+  <button class="fermerVolet" type="button" aria-label="Fermer">×</button>
+  <h2 id="rTitre">Réunion de suivi</h2>
+  <p class="note">Toute l'équipe se retrouve au rond central. Le compte rendu donne, équipe par équipe, ce qui est fait, en cours, bloqué et le prochain pas, à partir des tâches et des rendus des 14 derniers jours. Plafond : 1 $.</p>
+  <form id="fReunion">
+    <label for="tSujet">Sujet particulier (facultatif)</label>
+    <textarea id="tSujet" rows="2" placeholder="Ex. : où en est-on pour la publication sur les stores ?"></textarea>
+    <button type="submit">Lancer la réunion</button>
+  </form>
+  <div id="compteRendu"></div>
+  <h3>Réunions précédentes</h3>
+  <ol id="anciennes"></ol>
+</aside>
+
+<div id="journal" hidden role="dialog" aria-labelledby="jTitre">
+  <div class="boite">
+    <button id="fermerJournal" type="button" aria-label="Fermer">×</button>
+    <h2 id="jTitre">Journal de la tâche</h2>
+    <div id="jContenu"></div>
+  </div>
+</div>
+
+<script type="module" src="/app.js"></script>
+</body>
+</html>

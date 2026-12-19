@@ -1,0 +1,8 @@
+{
+  "name": "qg-pickup",
+  "private": true,
+  "type": "module",
+  "description": "QG 3D local des agents Claude Code du projet Pick'Up",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=22" }
+}

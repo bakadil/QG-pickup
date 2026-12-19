@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QG Pick'Up — maquettes 3D</title>
+<meta name="claude:search" content="Trois maquettes 3D d'une île en forme de complexe sportif, qui sert de quartier général à une équipe d'agents. On fait tourner chaque île à la souris et on compare trois dispositions : un complexe en anneau, une rue de quartier et un stade. Style sombre bitume et lignes blanches de terrain, accents de couleur par sport.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;900&family=Bricolage+Grotesque:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#16130F;--s:#211C17;--s2:#2C251E;--line:#463D33;--ink:#F3EDE0;--dim:#B9AF9D;--foot:#43B65D;--basket:#FF6A2B;--tennis:#D5F03C;--padel:#FF7AB6}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Bricolage Grotesque",system-ui,sans-serif;overflow-x:clip}
+h1,h2,.big{font-family:"Big Shoulders Display",Impact,sans-serif;line-height:1.05;margin:0}
+h1{font-size:clamp(34px,5vw,52px);font-weight:900}
+header{padding:20px 20px 8px;max-width:1240px;margin:auto}
+header p{margin:6px 0 0;color:var(--dim);max-width:68ch}
+main{max-width:1240px;margin:auto;padding:0 20px 40px}
+#stage{position:relative;height:min(62vh,560px);min-height:340px;background:#0f1416;border:1px solid var(--line);border-radius:6px;overflow:hidden;touch-action:none}
+#stage canvas{display:block;width:100%;height:100%;cursor:grab}
+#wait{position:absolute;inset:0;display:grid;place-items:center;color:var(--dim)}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+.tabs button{font:700 20px "Big Shoulders Display",sans-serif;letter-spacing:.02em;background:var(--s);color:var(--ink);border:2px solid var(--line);border-radius:4px;min-height:48px;padding:6px 16px;cursor:pointer}
+.tabs button[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tabs button:focus-visible{outline:3px solid var(--tennis);outline-offset:2px}
+.ticket{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr);gap:0;background:var(--s);border:1px solid var(--line);border-radius:6px}
+.ticket>div{padding:16px 18px;border-left:2px dashed var(--line)}
+.ticket>div:first-child{border-left:0}
+.ticket h2{font-size:34px}
+.ticket h3{margin:0 0 6px;font:700 18px "Big Shoulders Display",sans-serif;color:var(--dim)}
+.ticket ul{margin:0;padding-left:18px}
+.ticket p{margin:6px 0 0}
+.hint{color:var(--dim);font-size:14px;margin:10px 0 0}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;margin:18px 0 0;padding:0;list-style:none;font-size:14px;color:var(--dim)}
+.legend b{color:var(--ink);font-weight:600}
+.dot{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+footer{max-width:1240px;margin:auto;padding:0 20px 32px;color:var(--dim);font-size:14px}
+@media(max-width:760px){.ticket{grid-template-columns:minmax(0,1fr)}.ticket>div{border-left:0;border-top:2px dashed var(--line)}.ticket>div:first-child{border-top:0}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+</head>
+<body>
+<header>
+<h1>Le QG de Pick'Up : trois îles, une à choisir</h1>
+<p>Un complexe sportif de quartier où travaillent les 13 agents. Chaque pôle a son bâtiment sans toit, posé contre un terrain. Faites tourner l'île à la souris ou au doigt, puis dites-moi A, B ou C.</p>
+</header>
+<main>
+<div class="tabs" role="tablist" aria-label="Maquettes">
+<button role="tab" id="tA" aria-selected="true" data-v="A">A · Le complexe</button>
+<button role="tab" id="tB" aria-selected="false" data-v="B">B · La rue du quartier</button>
+<button role="tab" id="tC" aria-selected="false" data-v="C">C · Le stade</button>
+</div>
+<div id="stage"><div id="wait">Chargement de l'île…</div></div>
+<p class="hint">Glisser : tourner · Molette ou pincer : zoom · Les petits personnages sont les agents, la couleur de leur tête est celle de leur pôle.</p>
+<section class="ticket" id="card" aria-live="polite"></section>
+<ul class="legend">
+<li><span class="dot" style="background:var(--foot)"></span><b>Vestiaire</b> produit</li>
+<li><span class="dot" style="background:var(--basket)"></span><b>Centre technique</b> dev</li>
+<li><span class="dot" style="background:var(--ink)"></span><b>Salle VAR</b> QA, sécurité</li>
+<li><span class="dot" style="background:var(--padel)"></span><b>Atelier du traceur</b> design, langues</li>
+<li><span class="dot" style="background:var(--tennis)"></span><b>Buvette</b> croissance, stores</li>
+<li><span class="dot" style="background:#D9A066"></span><b>Local technique</b> exploitation</li>
+</ul>
+</main>
+<footer>Maquette de disposition et d'ambiance : formes simples, pas encore les modèles définitifs, les portes ni la marche à la première personne.</footer>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+{
+const C={bitume:0x2C251E,surf:0x211C17,craie:0xF3EDE0,line:0x463D33,foot:0x43B65D,basket:0xFF6A2B,tennis:0xD5F03C,padel:0xFF7AB6,hand:0xD9A066,eau:0x24505c,sable:0xC9B48A,herbe:0x3c5a2e};
+const POLES={vest:{n:'VESTIAIRE',c:C.foot,a:2},tech:{n:'CENTRE TECHNIQUE',c:C.basket,a:4},var:{n:'SALLE VAR',c:C.craie,a:2},atel:{n:'ATELIER DU TRACEUR',c:C.padel,a:2},buv:{n:'BUVETTE',c:C.tennis,a:3},local:{n:'LOCAL TECHNIQUE',c:C.hand,a:1}};
+const V={
+A:{t:'Le complexe',d:"Une île ronde. Quatre terrains au centre, les six bâtiments en anneau tout autour, le tableau d'affichage au bord de l'eau.",p:['Tout se voit d\'un coup d\'œil depuis le ciel','Chaque pôle est à la même distance des autres','La plus simple à construire'],m:['Moins de surprise en marchant','Les terrains du centre prennent de la place']},
+B:{t:'La rue du quartier',d:"Une île en longueur traversée par une allée. Les bâtiments bordent la rue, les terrains sont derrière, le tableau d'affichage ferme la perspective.",p:['La meilleure pour marcher à la première personne','Ambiance de quartier, proche de l\'usage réel de l\'appli','On peut ajouter un bâtiment au bout de la rue'],m:['Vue d\'en haut moins compacte','Plus long à traverser à pied']},
+C:{t:'Le stade',d:"Un grand terrain multisport au centre, les bâtiments intégrés aux tribunes, l'énorme tableau d'affichage en haut d'une tribune.",p:['Le plus spectaculaire','Le tableau de score devient le cœur du QG','Idéal pour la réunion du lundi au milieu du terrain'],m:['Bâtiments plus petits, moins lisibles','Le plus long à construire']}
+};
+const stage=document.getElementById('stage');
+const R=new THREE.WebGLRenderer({antialias:true});
+R.setPixelRatio(Math.min(devicePixelRatio,2));R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
+R.outputColorSpace=THREE.SRGBColorSpace;R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.05;
+const cam=new THREE.PerspectiveCamera(38,1,0.5,800);
+const ctl=new OrbitControls(cam,R.domElement);ctl.enableDamping=true;ctl.maxPolarAngle=1.35;ctl.minDistance=25;ctl.maxDistance=220;
+const still=matchMedia('(prefers-reduced-motion: reduce)');ctl.autoRotate=!still.matches;ctl.autoRotateSpeed=0.6;
+still.addEventListener('change',()=>ctl.autoRotate=!still.matches);
+ctl.addEventListener('start',()=>ctl.autoRotate=false);
+let scene;
+const M=(c,o={})=>new THREE.MeshStandardMaterial({color:c,roughness:.9,...o});
+function box(w,h,d,c,x=0,y=0,z=0,o){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),M(c,o));m.position.set(x,y+h/2,z);m.castShadow=m.receiveShadow=true;return m}
+function label(text,col='#F3EDE0',size=1){const cv=document.createElement('canvas');const g=cv.getContext('2d');g.font='900 64px "Big Shoulders Display"';const w=Math.ceil(g.measureText(text).width)+40;cv.width=w;cv.height=96;g.fillStyle='#16130F';g.fillRect(0,0,w,96);g.strokeStyle=col;g.lineWidth=6;g.strokeRect(3,3,w-6,90);g.fillStyle=col;g.font='900 64px "Big Shoulders Display"';g.textBaseline='middle';g.fillText(text,20,52);const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;const s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,depthTest:false}));s.scale.set(w/96*2.2*size,2.2*size,1);s.renderOrder=9;return s}
+function court(w,d,c,kind){const g=new THREE.Group();const f=box(w,.2,d,c);f.material.roughness=1;g.add(f);const L=.18,y=.2,ln=(lw,ld,x,z)=>g.add(box(lw,.03,ld,C.craie,x,y,z));
+const iw=w-2,id=d-2;ln(iw,L,0,-id/2);ln(iw,L,0,id/2);ln(L,id,-iw/2,0);ln(L,id,iw/2,0);ln(L,id,0,0);
+if(kind==='foot'){const r=new THREE.Mesh(new THREE.TorusGeometry(id*.16,.09,4,40),M(C.craie));r.rotation.x=Math.PI/2;r.position.y=.24;g.add(r);ln(4,L,-iw/2+2,-3);ln(4,L,-iw/2+2,3);ln(L,6,-iw/2+4,0);ln(4,L,iw/2-2,-3);ln(4,L,iw/2-2,3);ln(L,6,iw/2-4,0);g.add(box(.2,1.6,4,C.craie,-iw/2,0,0));g.add(box(.2,1.6,4,C.craie,iw/2,0,0))}
+if(kind==='basket'){for(const s of[-1,1]){g.add(box(.2,3.2,.2,C.craie,s*(iw/2-.3),0,0));g.add(box(.1,1.2,1.8,C.craie,s*(iw/2-.6),2.6,0))}}
+if(kind==='net'){g.add(box(.08,1,id,C.craie,0,0,0))}
+return g}
+function building(p,w,d,rot=0){const P=POLES[p],g=new THREE.Group(),h=3.4,t=.35;
+g.add(box(w,.25,d,C.surf));
+const W=0x5a4e40;g.add(box(w,h,t,W,0,.25,-d/2+t/2));
+g.add(box(t,h,d,W,-w/2+t/2,.25,0));g.add(box(t,h,d,W,w/2-t/2,.25,0));
+const side=(w-3)/2;g.add(box(side,h,t,W,-w/2+side/2,.25,d/2-t/2));g.add(box(side,h,t,W,w/2-side/2,.25,d/2-t/2));
+g.add(box(w+.1,.3,.5,P.c,0,h+.25,d/2-.25));g.add(box(3,.25,.5,P.c,0,0,d/2+.6));
+for(let i=0;i<P.a;i++){const x=-w/2+1.6+i*((w-3.2)/Math.max(1,P.a-1||1));g.add(box(1.6,.9,.9,C.line,P.a===1?0:x,.25,-d/2+1.4));g.add(agent(P.c,P.a===1?0:x,-d/2+2.6))}
+const l=label(P.n,'#'+P.c.toString(16).padStart(6,'0'),1.1);l.position.set(0,h+3.2,0);g.add(l);
+g.rotation.y=rot;return g}
+function agent(c,x,z){const g=new THREE.Group();const b=new THREE.Mesh(new THREE.CylinderGeometry(.35,.42,1.2,12),M(0x8a7d68));b.position.y=.85;b.castShadow=true;g.add(b);const h=new THREE.Mesh(new THREE.SphereGeometry(.32,16,12),M(c,{emissive:c,emissiveIntensity:.25}));h.position.y=1.75;h.castShadow=true;g.add(h);g.position.set(x,.25,z);g.userData.bob=Math.random()*6;return g}
+function tree(x,z,s=1){const g=new THREE.Group();g.add(box(.35*s,2*s,.35*s,0x5a4632));const c=new THREE.Mesh(new THREE.ConeGeometry(1.3*s,3*s,7),M(C.herbe));c.position.y=3*s;c.castShadow=true;g.add(c);g.position.set(x,.2,z);return g}
+function mast(x,z){const g=new THREE.Group();g.add(box(.3,9,.3,0x6b6256));g.add(box(1.6,.8,.5,C.craie,0,9,0,{emissive:0xfff1cc,emissiveIntensity:1.2}));g.position.set(x,.2,z);return g}
+function board(x,z,s=1,rot=0){const g=new THREE.Group();g.add(box(.4,5*s,.4,0x6b6256,-3*s,0,0));g.add(box(.4,5*s,.4,0x6b6256,3*s,0,0));
+const cv=document.createElement('canvas');cv.width=512;cv.height=256;const k=cv.getContext('2d');k.fillStyle='#0d0b09';k.fillRect(0,0,512,256);k.fillStyle='#F3EDE0';k.font='900 46px "Big Shoulders Display"';k.fillText('QG PICK\'UP',24,58);k.fillStyle='#FF6A2B';k.font='900 110px "Big Shoulders Display"';k.fillText('3',36,190);k.fillStyle='#D5F03C';k.fillText('4,10 $',250,190);k.fillStyle='#B9AF9D';k.font='600 24px "Bricolage Grotesque"';k.fillText('tâches en cours',24,232);k.fillText('dépensés aujourd\'hui',250,232);
+const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;const p=new THREE.Mesh(new THREE.BoxGeometry(7*s,3.5*s,.3),[M(C.surf),M(C.surf),M(C.surf),M(C.surf),new THREE.MeshBasicMaterial({map:t}),M(C.surf)]);p.position.y=5*s+1.6*s;p.castShadow=true;g.add(p);g.position.set(x,.2,z);g.rotation.y=rot;return g}
+function island(shape){const g=new THREE.Group();let top,rock;
+if(shape==='round'){top=new THREE.CylinderGeometry(46,46,1,64);rock=new THREE.CylinderGeometry(46,38,6,64)}
+else if(shape==='long'){const s=new THREE.Shape();const w=34,l=62,r=18;s.moveTo(-w+r,-l);s.lineTo(w-r,-l);s.quadraticCurveTo(w,-l,w,-l+r);s.lineTo(w,l-r);s.quadraticCurveTo(w,l,w-r,l);s.lineTo(-w+r,l);s.quadraticCurveTo(-w,l,-w,l-r);s.lineTo(-w,-l+r);s.quadraticCurveTo(-w,-l,-w+r,-l);
+top=new THREE.ExtrudeGeometry(s,{depth:1,bevelEnabled:false});top.rotateX(-Math.PI/2);top.translate(0,-.5,0);rock=new THREE.ExtrudeGeometry(s,{depth:6,bevelEnabled:true,bevelSize:3,bevelThickness:2,bevelSegments:2});rock.rotateX(-Math.PI/2);rock.translate(0,-9.5,0)}
+else{top=new THREE.CylinderGeometry(52,52,1,64);rock=new THREE.CylinderGeometry(52,42,6,64)}
+const a=new THREE.Mesh(top,M(C.bitume));a.position.y=-.5;a.receiveShadow=true;g.add(a);
+const b=new THREE.Mesh(rock,M(0x4a3f33));if(shape!=='long')b.position.y=-4;b.receiveShadow=true;g.add(b);
+const sand=new THREE.Mesh(shape==='long'?top.clone().scale(1.08,1,1.05):new THREE.CylinderGeometry(shape==='round'?49:55,shape==='round'?49:55,.6,64),M(C.sable));sand.position.y=shape==='long'?-1.3:-1.2;g.add(sand);
+return g}
+const build={
+A(s){s.add(island('round'));s.add(court(30,18,C.foot,'foot').translateZ(-10));s.add(court(16,10,C.basket,'basket').translateX(-8).translateZ(10));s.add(court(12,8,C.padel,'net').translateX(9).translateZ(10));
+const ring=[['vest',0],['tech',1],['var',2],['atel',3],['buv',4],['local',5]];ring.forEach(([p,i])=>{const a=i/6*Math.PI*2+Math.PI/6,r=33;const b=building(p,p==='tech'?13:10,8,0);b.position.set(Math.sin(a)*r,0,Math.cos(a)*r);b.rotation.y=a+Math.PI;s.add(b)});
+s.add(board(0,40,1,Math.PI));[[-20,-28],[22,-26],[-40,6],[40,4]].forEach(([x,z])=>s.add(tree(x,z)));[[-18,0],[18,0],[0,-22]].forEach(([x,z])=>s.add(mast(x,z)));cam.position.set(70,62,80)},
+B(s){s.add(island('long'));s.add(box(9,.06,110,0x3a3128,0,0,0));for(let z=-50;z<=50;z+=6)s.add(box(.25,.04,2.4,C.craie,0,.06,z));
+const L=[['vest',-1,-36],['tech',-1,-10],['var',-1,16],['atel',1,-36],['buv',1,-10],['local',1,16]];L.forEach(([p,side,z])=>{const b=building(p,p==='tech'?14:11,9);b.position.set(side*11,0,z);b.rotation.y=-side*Math.PI/2;s.add(b)});
+[[22,12,C.foot,'foot',-24,-30],[16,10,C.basket,'basket',-24,0],[16,10,C.tennis,'net',24,-30],[12,8,C.padel,'net',24,0]].forEach(([w,d,c,k,x,z])=>{const t=court(d,w,c,k);t.rotation.y=Math.PI/2;t.position.set(x,0,z);s.add(t)});s.add(court(14,9,C.hand,'basket').translateZ(30).translateX(-24));
+s.add(board(0,46,1.2,Math.PI));for(let z=-44;z<=36;z+=16){s.add(tree(-5.5,z,.7));s.add(tree(5.5,z+8,.7))}s.add(mast(-27,0));s.add(mast(27,0));cam.position.set(95,75,-85)},
+C(s){s.add(island('stadium'));s.add(court(46,28,C.foot,'foot'));
+const ring=['vest','tech','var','atel','buv','local'];ring.forEach((p,i)=>{const a=i/6*Math.PI*2+Math.PI/6;const r=38;const g=new THREE.Group();for(let k=0;k<4;k++)g.add(box(16,1,2,C.line,0,k,-k*2-1));const b=building(p,10,7);b.scale.setScalar(.8);b.position.set(0,4,-11);g.add(b);g.position.set(Math.sin(a)*r,0,Math.cos(a)*r);g.rotation.y=a;s.add(g)});
+s.add(board(0,-44,2,0));[[-28,-18],[28,18],[-28,18],[28,-18]].forEach(([x,z])=>s.add(mast(x,z)));cam.position.set(60,70,90)}
+};
+let tabsV='A';
+function show(v){tabsV=v;scene=new THREE.Scene();scene.background=new THREE.Color(0x0f1416);scene.fog=new THREE.Fog(0x0f1416,160,360);
+scene.add(new THREE.HemisphereLight(0xffe7c4,0x2a3238,1.4));const sun=new THREE.DirectionalLight(0xffc98a,2.4);sun.position.set(-60,45,30);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);const sc=sun.shadow.camera;sc.left=sc.bottom=-80;sc.right=sc.top=80;sc.far=220;scene.add(sun);
+const sea=new THREE.Mesh(new THREE.CircleGeometry(400,48),M(C.eau,{roughness:.35,metalness:.1}));sea.rotation.x=-Math.PI/2;sea.position.y=-2.2;scene.add(sea);
+build[v](scene);ctl.target.set(0,0,0);ctl.update();
+document.querySelectorAll('[role=tab]').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===v));
+const d=V[v],card=document.getElementById('card');card.innerHTML=`<div><h2>${v} · ${d.t}</h2><p>${d.d}</p></div><div><h3>Pour</h3><ul>${d.p.map(x=>`<li>${x}</li>`).join('')}</ul></div><div><h3>Contre</h3><ul>${d.m.map(x=>`<li>${x}</li>`).join('')}</ul></div>`}
+function size(){const w=stage.clientWidth,h=stage.clientHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
+new ResizeObserver(size).observe(stage);
+document.querySelectorAll('[role=tab]').forEach(b=>b.addEventListener('click',()=>show(b.dataset.v)));
+document.querySelector('.tabs').addEventListener('keydown',e=>{const k=['A','B','C'],i=k.indexOf(tabsV);if(e.key==='ArrowRight'||e.key==='ArrowLeft'){const n=k[(i+(e.key==='ArrowRight'?1:2))%3];show(n);document.getElementById('t'+n).focus()}});
+const clock=new THREE.Clock();
+function loop(){requestAnimationFrame(loop);const t=clock.getElapsedTime();if(!still.matches)scene.traverse(o=>{if(o.userData.bob!==undefined)o.position.y=.25+Math.abs(Math.sin(t*2+o.userData.bob))*.15});ctl.update();R.render(scene,cam)}
+document.fonts.load('900 64px "Big Shoulders Display"').catch(()=>{}).finally(()=>{document.getElementById('wait').remove();stage.appendChild(R.domElement);size();show('A');loop()});
+}
+</script>
+</body>
+</html>
