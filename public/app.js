@@ -754,11 +754,13 @@ function annoncer(texte, bouton) {
 setInterval(() => { if (!$('annonce').hidden && performance.now() > annonceFin) $('annonce').hidden = true; }, 1000);
 $('annonceVoir').addEventListener('click', () => { $('annonce').hidden = true; ouvrirResultats(); });
 $('annonceFermer').addEventListener('click', () => { $('annonce').hidden = true; });
+let repartitionEnCours = false;
 async function demander(texte, bouton) {
   const rep = gens.get(EQUIPE.repartiteur);
   if (bouton) bouton.disabled = true;
   direBulle(rep, 'J\'analyse ta demande…', 120); voler(rep.g.position, 30);
   annoncer(`${rep.a.nom} analyse ta demande et prépare la répartition…`, false); annonceFin = Infinity;
+  repartitionEnCours = true;
   try {
     const r = await appel('/api/demande', { texte });
     const n = r.taches.length;
@@ -767,6 +769,7 @@ async function demander(texte, bouton) {
     annoncer(`${rep.a.nom} : ${r.message || ''}${n ? ` ${n} tâche${n > 1 ? 's' : ''} lancée${n > 1 ? 's' : ''}.` : ''}${r.ignorees ? ` (${r.ignorees} de plus ignorées : plafond par mission.)` : ''}`, true);
     if (n) voler(new THREE.Vector3(0, 0, 0), 40);
   } catch (err) { direBulle(rep, 'Je n\'ai pas pu répartir', 5); annoncer(err.message, false); }
+  finally { repartitionEnCours = false; }
   if (bouton) bouton.disabled = false; rafraichir(); if (!$('resultats').hidden) chargerResultats(true);
 }
 
@@ -854,6 +857,7 @@ $('bOrga').addEventListener('click', () => ouvrirVolet('orga'));
 
 // ---------- Réunion ----------
 let reunionEnCours = false, reunionAffichee = null, attendreCR = false;
+let calmeDepuis = performance.now() / 1000; // dernier instant où le terrain était pris (réunion, tâche)
 const invites = new Set();
 function remplirParticipants() {
   const raccourcis = [['Le management', () => EQUIPE.agents.filter((a) => a.departement === 'management').map((a) => a.id)],
@@ -995,6 +999,7 @@ async function rafraichir() {
       }, 4000);
     }
     if (match && (Object.keys(etat.agents).length || etat.reunion)) finirMatch(true); // le travail passe avant le match
+    if (Object.keys(etat.agents).length || etat.reunion) calmeDepuis = performance.now() / 1000;
     organiserCercles(etat.agents);
     const r = etat.reunion; const avant = reunionEnCours; reunionEnCours = Boolean(r);
     if (r) { for (const id of r.participants) if (!invites.has(id)) inviter([id], false, true); }
@@ -1010,6 +1015,17 @@ async function rafraichir() {
 }
 
 // ---------- Les matchs de détente entre équipes ----------
+// Le terrain est pris : réunion (prévue ou en cours), tâches en cours ou en attente, répartition en cours,
+// ou des agents encore assis en cercle (ou en route) sur le terrain.
+function terrainOccupe() {
+  if (reunionEnCours || etat.reunion || repartitionEnCours || Object.keys(etat.agents ?? {}).length) return true;
+  const maintenant = performance.now() / 1000;
+  for (const p of gens.values()) {
+    if (p.enMatch) continue;
+    if (p.enReunion || p.travail || p.mission || p.missionCle || p.etat === 'collabore' || maintenant < (p.finiJusqua ?? 0)) return true;
+  }
+  return false;
+}
 const dispo = (p) => !p.enReunion && !p.enMatch && !p.travail && !p.mission && ['poste', 'arrive', 'pause'].includes(p.etat);
 const FORMATIONS = {
   foot: [[-20, 0], [-12, -6], [-12, 6], [-5, 0]], hand: [[-20, 0], [-12, -6], [-12, 6], [-6, 0]],
@@ -1024,7 +1040,8 @@ function choisirEquipes() {
   return [equipes[0], equipes[1]].map((e) => ({ dep: e.d, joueurs: e.libres.slice(0, n) }));
 }
 function lancerMatch(forcer) {
-  if (match || reunionEnCours || Object.keys(etat.agents ?? {}).length) return 'Le terrain est pris : des agents y travaillent, ou une réunion est en cours.';
+  if (match) return 'Un match est déjà en cours.';
+  if (terrainOccupe()) return 'Le terrain est pris : des agents y travaillent, ou une réunion est en cours.';
   const equipes = choisirEquipes(); if (!equipes) return 'Pas assez de joueurs libres pour un match.';
   const ballon = ballons.find((b) => b.userData.sport === sportActuel);
   match = { sport: sportActuel, equipes, scores: [0, 0], ballon, debut: null, duree: forcer ? 75 : hasard(60, 90), porteur: null, prochain: 0, presents: 0 };
@@ -1094,13 +1111,19 @@ function animerJoueur(p, t, dt) {
   else { p.g.position.y = 0; p.brasG.rotation.x = p.brasD.rotation.x = 0; }
   if (match) p.g.rotation.y = angleVers(p.g.position, match.ballon.position);
 }
-// Quand personne ne travaille, un match se lance de temps en temps ; le terrain change parfois de sport.
-let prochainMatch = performance.now() / 1000 + hasard(60, 150), prochainTerrain = performance.now() / 1000 + hasard(300, 600);
+// Quand personne ne travaille, un match se lance de temps en temps (rarement : toutes les 20 à 40 min),
+// jamais pendant une réunion ni quand une tâche occupe le terrain, et pas avant 10 min de calme.
+const CALME_AVANT_MATCH = 600;
+let prochainMatch = performance.now() / 1000 + hasard(600, 1200), prochainTerrain = performance.now() / 1000 + hasard(600, 1200);
 setInterval(() => {
-  if (doux.matches || !EQUIPE) return;
-  const maintenant = performance.now() / 1000, libre = !match && !reunionEnCours && !Object.keys(etat.agents ?? {}).length;
-  if (libre && maintenant > prochainTerrain) { const autres = Object.keys(SPORTS).filter((x) => x !== sportActuel); changerTerrain(autres[Math.floor(Math.random() * autres.length)]); prochainTerrain = maintenant + hasard(420, 900); majTableau(); }
-  if (libre && maintenant > prochainMatch) { lancerMatch(false); prochainMatch = maintenant + hasard(240, 480); }
+  if (!EQUIPE) return;
+  const maintenant = performance.now() / 1000, occupe = terrainOccupe();
+  if (occupe) calmeDepuis = maintenant;
+  if (match && occupe) { finirMatch(true); return; } // le travail et les réunions passent avant le match
+  if (doux.matches) return;
+  const libre = !match && !occupe;
+  if (libre && maintenant > prochainTerrain) { const autres = Object.keys(SPORTS).filter((x) => x !== sportActuel); changerTerrain(autres[Math.floor(Math.random() * autres.length)]); prochainTerrain = maintenant + hasard(900, 1800); majTableau(); }
+  if (libre && maintenant > prochainMatch && maintenant - calmeDepuis > CALME_AVANT_MATCH) { lancerMatch(false); prochainMatch = maintenant + hasard(1200, 2400); }
 }, 5000);
 // Le tableau d'affichage montre le match en cours, sinon l'activité du QG.
 function majTableau() { dessinerTableau(etat); }
