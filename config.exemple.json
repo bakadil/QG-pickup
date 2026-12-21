@@ -4,6 +4,7 @@
   "plafondTacheUSD": 2,
   "plafondDiscussionUSD": 0.25,
   "plafondReunionUSD": 1,
+  "plafondEchangesReunionUSD": 1.5,
   "plafondJourUSD": 10,
   "tachesSimultanees": 4,
   "tachesParMissionMax": 6,
@@ -17,5 +18,15 @@
   },
   "connecteurs": {
     "_explication": "Vide par défaut : aucun agent n'a de connecteur. Pour en donner un, ajoute ici l'id de l'agent et la liste exacte des outils MCP autorisés (lecture ou brouillon uniquement), par exemple \"crieur\": [\"mcp__gmail__create_draft\"]. Tout outil absent de la liste est refusé."
+  },
+  "mail": {
+    "_explication": "Compte rendu de réunion envoyé à toi seul à la fin de chaque réunion. Gmail : hote smtp.gmail.com, port 465, utilisateur = ton adresse Gmail, motDePasse = un mot de passe d'application (myaccount.google.com/apppasswords, validation en deux étapes obligatoire), jamais ton vrai mot de passe. Tu peux aussi laisser motDePasse vide et le mettre dans la variable d'environnement QG_SMTP_MOT_DE_PASSE. Vide = pas d'envoi, la fenêtre propose « Ouvrir le mail ».",
+    "a": "",
+    "smtp": {
+      "hote": "smtp.gmail.com",
+      "port": 465,
+      "utilisateur": "",
+      "motDePasse": ""
+    }
   }
 }

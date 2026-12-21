@@ -18,13 +18,22 @@ Aucune dépendance à installer : Three.js est déjà dans `public/vendor/three`
 - **Donner une tâche** : pour relire le plan avant de lancer. Asmaa propose une tâche par personne concernée ; tu coches, tu corriges, tu lances. Ou bien tu donnes directement une tâche à quelqu'un.
 - **Sur le terrain** : quand tu lances des tâches ensemble (un plan d'Asmaa, ou les tâches proposées par une réunion), leurs agents quittent leur bureau et viennent s'asseoir en cercle dans un coin du terrain, sur un pouf, l'ordi portable allumé. Une tâche seule a son propre coin. Il y a 8 coins : au-delà, les agents travaillent à leur bureau. Au-dessus de chaque tête, une barre montre l'avancement en %, et une bulle dit ce que fait l'agent (« Lit … », « Modifie … », « Lance les tests »). Une tâche qui attend son tour s'affiche « Attend son tour ». Quand un agent a fini, il l'annonce, puis part à la buvette. De temps en temps, les autres y font aussi une pause café avant de revenir.
 - **L'écran de l'agent** : clique sur sa barre de progression, ou sur « Voir son écran » dans sa fiche. Tu suis en direct chaque étape : les fichiers lus avec leur contenu, les modifications avec l'avant (rouge) et l'après (vert), les commandes lancées avec leur sortie, les recherches, et ce qu'il se dit entre deux actions. Décoche « Suivre en direct » pour revenir sur une étape. Le rendu final s'affiche en bas.
-- **Réunion (stand-up)** : coche ou décoche les participants (raccourcis « Le management », « Tout le monde », « Personne »). Ils viennent tout de suite se mettre debout en cercle autour du rond central, ou retournent à leur place. **Commencer la réunion** lance le tour de table. Le compte rendu donne, équipe par équipe, ce qui est fait, ce qui est en cours, ce qui bloque et le prochain pas. Viennent ensuite les décisions qui t'attendent et des tâches proposées, que tu lances d'un clic. Les comptes rendus sont gardés dans `donnees/reunions/`.
+- **Réunion (stand-up)** : coche les participants (raccourcis « Le management », « Tout le monde », « Personne ») : ils viennent en cercle au rond central. **Commencer la réunion** ouvre la **fenêtre de réunion**, posée sur le campus (déplaçable par son en-tête, réductible avec –). Chacun fait son point, puis tu parles à l'équipe : tu écris, tu appuies sur **Parler** (rappuie pour envoyer), ou tu coches **Micro ouvert** pour parler librement (le message part après un court silence, le micro se coupe pendant qu'ils répondent). Les plus concernés répondent, ou la personne que tu appelles par son prénom, **à voix haute** (voix françaises de Windows ou d'Edge ; chacun garde sa voix, réglage `voix` f/m dans `equipe.json` ; décoche « Leurs voix » pour couper le son). **Synthèse** fait le point à tout moment. **Fin de la réunion** écrit le compte rendu (en bref, tour de table, décisions, tâches proposées à lancer d'un clic) et **te l'envoie par mail** (`config.json` → `mail`, voir plus bas). Les comptes rendus et ce qui s'est dit sont gardés dans `donnees/reunions/`. Au-dessus de chaque personne : son prénom et son équipe.
 - **Matchs** : le terrain change de sport de temps en temps (foot, basket, hand, volley) et des ballons traînent autour. Quand personne ne travaille depuis 10 minutes, deux équipes se font un petit match sur le terrain du moment (environ toutes les 20 à 40 minutes), avec le score sur le tableau d'affichage. Le volet Matchs donne le classement des équipes et les derniers résultats. Tu peux aussi lancer un match ou changer de terrain toi-même. Jamais de match pendant une réunion, une répartition d'Asmaa ou tant qu'une tâche occupe le terrain : dès que ça commence, le match s'arrête.
 - **Organigramme** : les équipes, les postes et les skills de chacun.
 - **Clic sur une personne** : sa fiche, ses skills, sa tâche en cours ; tu peux discuter (réponse rapide, sans outils, 0,25 $ au plus) ou lui confier une tâche.
 - **Se promener** : Z Q S D ou flèches, Maj pour courir, E pour parler à la personne en face, Échap pour remonter.
 
 À savoir : les pauses et les déplacements sont une animation. La vraie tâche continue pendant ce temps. Le pourcentage est une estimation (nombre d'actions et temps écoulé), il passe à 100 % quand la tâche est rendue. Le micro utilise la reconnaissance vocale du navigateur (Chrome ou Edge) : sur Chrome, la voix est transcrite par un service de Google.
+
+## Le mail du compte rendu
+
+À la fin de chaque réunion, le QG t'envoie le compte rendu, à toi seul (l'adresse de `mail.a`). Pour Gmail :
+1. Active la validation en deux étapes sur ton compte Google, puis crée un **mot de passe d'application** sur https://myaccount.google.com/apppasswords (nom : « QG Pick'Up »).
+2. Dans `config.json` → `mail` : `"a"` = ton adresse, `smtp.utilisateur` = ton adresse Gmail, `smtp.motDePasse` = les 16 lettres du mot de passe d'application (sans espaces). Ou laisse-le vide et mets-le dans la variable d'environnement `QG_SMTP_MOT_DE_PASSE`.
+3. Relance le QG. `config.json` n'est jamais envoyé sur GitHub.
+
+Sans réglage, la fenêtre propose « Ouvrir le mail » (ton logiciel de mail, pré-rempli). Si l'envoi échoue, la raison s'affiche avec un bouton pour réessayer.
 
 ## Les skills
 
@@ -38,7 +47,7 @@ Spec Kit (GitHub) : les profils « code » reçoivent en plus les 9 skills `spec
 - **Pas d'acceptation automatique** : jamais `--dangerously-skip-permissions`. Un outil absent de la liste du profil est refusé. Les profils sont dans `equipe.json` → `profils`.
 - Ce que tu tapes passe par l'entrée standard de Claude Code, jamais en ligne de commande.
 - `--setting-sources project` : tes réglages personnels de Claude Code ne s'appliquent pas aux agents.
-- Plafonds (dans `config.json`) : 2 $ par tâche, 0,25 $ par discussion, 1 $ par réunion, 10 $ par jour, 4 tâches en même temps, modèle Sonnet.
+- Plafonds (dans `config.json`) : 2 $ par tâche, 0,25 $ par discussion ou réplique de réunion, 1,5 $ d'échanges par réunion (`plafondEchangesReunionUSD`), 1 $ pour son compte rendu, 10 $ par jour, 4 tâches en même temps, modèle Sonnet.
 - Aucun agent ne peut lancer `git push`, `git reset`, `rm`, `docker`, `curl` ni `npx`, ni lire un fichier `.env`.
 - Aucun connecteur par défaut (`--strict-mcp-config`). Pour en ouvrir un : `config.json` → `connecteurs`, l'id de l'agent et la liste **exacte** des outils, en lecture ou en brouillon seulement (par exemple `"yasmine": ["mcp__gmail__create_draft"]`). Jamais d'outil d'envoi ni de suppression.
 - `config.json`, `donnees/` et `agents/` sont exclus de Git. Aucun secret dans le dépôt.

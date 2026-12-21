@@ -307,6 +307,7 @@
     {
       "id": "ines",
       "nom": "Asmaa",
+      "voix": "f",
       "poste": "Cheffe de projet",
       "departement": "management",
       "profil": "lecture",
@@ -322,6 +323,7 @@
     {
       "id": "yanis",
       "nom": "Yanis",
+      "voix": "m",
       "poste": "Tech lead (CTO)",
       "departement": "management",
       "profil": "code",
@@ -341,6 +343,7 @@
     {
       "id": "karim",
       "nom": "Karim",
+      "voix": "m",
       "poste": "Product owner",
       "departement": "management",
       "profil": "lecture",
@@ -357,6 +360,7 @@
     {
       "id": "sarah",
       "nom": "Sarah",
+      "voix": "f",
       "poste": "Responsable marketing et communication",
       "departement": "management",
       "profil": "lecture",
@@ -373,6 +377,7 @@
     {
       "id": "sofia",
       "nom": "Sofia",
+      "voix": "f",
       "poste": "Développeuse mobile (Expo)",
       "departement": "dev",
       "profil": "code",
@@ -391,6 +396,7 @@
     {
       "id": "malik",
       "nom": "Malik",
+      "voix": "m",
       "poste": "Développeur mobile UI",
       "departement": "dev",
       "profil": "code",
@@ -408,6 +414,7 @@
     {
       "id": "thomas",
       "nom": "Thomas",
+      "voix": "m",
       "poste": "Développeur back-end (API)",
       "departement": "dev",
       "profil": "code",
@@ -425,6 +432,7 @@
     {
       "id": "lea",
       "nom": "Léa",
+      "voix": "f",
       "poste": "Développeuse web (Angular)",
       "departement": "web",
       "profil": "code",
@@ -442,6 +450,7 @@
     {
       "id": "amine",
       "nom": "Amine",
+      "voix": "m",
       "poste": "Rédacteur UX et traductions",
       "departement": "web",
       "profil": "lecture-stricte",
@@ -457,6 +466,7 @@
     {
       "id": "camille",
       "nom": "Camille",
+      "voix": "f",
       "poste": "Responsable release et stores",
       "departement": "integration",
       "profil": "code",
@@ -474,6 +484,7 @@
     {
       "id": "noe",
       "nom": "Noé",
+      "voix": "m",
       "poste": "Intégrateur monorepo",
       "departement": "integration",
       "profil": "code",
@@ -492,6 +503,7 @@
     {
       "id": "salma",
       "nom": "Salma",
+      "voix": "f",
       "poste": "Testeuse QA",
       "departement": "tests",
       "profil": "qa",
@@ -510,6 +522,7 @@
     {
       "id": "julien",
       "nom": "Julien",
+      "voix": "m",
       "poste": "Testeur, recette et bogues",
       "departement": "tests",
       "profil": "qa",
@@ -529,6 +542,7 @@
     {
       "id": "omar",
       "nom": "Omar",
+      "voix": "m",
       "poste": "Ingénieur infra et DevOps",
       "departement": "infra",
       "profil": "audit",
@@ -546,6 +560,7 @@
     {
       "id": "nour",
       "nom": "Nour",
+      "voix": "f",
       "poste": "Data analyste",
       "departement": "data",
       "profil": "lecture",
@@ -562,6 +577,7 @@
     {
       "id": "hugo",
       "nom": "Hugo",
+      "voix": "m",
       "poste": "Data engineer",
       "departement": "data",
       "profil": "lecture",
@@ -579,6 +595,7 @@
     {
       "id": "rayan",
       "nom": "Rayan",
+      "voix": "m",
       "poste": "Auditeur sécurité",
       "departement": "audit",
       "profil": "audit",
@@ -598,6 +615,7 @@
     {
       "id": "julie",
       "nom": "Julie",
+      "voix": "f",
       "poste": "Auditrice conformité",
       "departement": "audit",
       "profil": "audit",
@@ -613,6 +631,7 @@
     {
       "id": "mehdi",
       "nom": "Mehdi",
+      "voix": "m",
       "poste": "Spécialiste ASO et SEO",
       "departement": "marketing",
       "profil": "lecture",
@@ -628,6 +647,7 @@
     {
       "id": "lina",
       "nom": "Lina",
+      "voix": "f",
       "poste": "Growth et partenariats",
       "departement": "marketing",
       "profil": "lecture",
@@ -645,6 +665,7 @@
     {
       "id": "yasmine",
       "nom": "Yasmine",
+      "voix": "f",
       "poste": "Social media manager",
       "departement": "social",
       "profil": "lecture",
@@ -660,6 +681,7 @@
     {
       "id": "bilal",
       "nom": "Bilal",
+      "voix": "m",
       "poste": "Créateur de contenu vidéo",
       "departement": "social",
       "profil": "lecture",
@@ -675,6 +697,7 @@
     {
       "id": "chloe",
       "nom": "Chloé",
+      "voix": "f",
       "poste": "Rédactrice contenus et e-mails",
       "departement": "social",
       "profil": "lecture",
@@ -691,6 +714,7 @@
     {
       "id": "zoe",
       "nom": "Zoé",
+      "voix": "f",
       "poste": "Chercheuse UX",
       "departement": "recherche",
       "profil": "lecture",
@@ -708,6 +732,7 @@
     {
       "id": "adam",
       "nom": "Adam",
+      "voix": "m",
       "poste": "Veille technologique et prototypes",
       "departement": "recherche",
       "profil": "lecture",
@@ -726,6 +751,7 @@
     {
       "id": "anais",
       "nom": "Anaïs",
+      "voix": "f",
       "poste": "Responsable support",
       "departement": "support",
       "profil": "lecture",

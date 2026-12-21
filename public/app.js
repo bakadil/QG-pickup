@@ -322,9 +322,10 @@ function personne(a, dep) {
   ecranPortable.geometry.translate(0, 0.21, 0); ecranPortable.position.set(0, 0.02, 0.2); ecranPortable.rotation.x = -0.3; portable.add(ecranPortable);
   portable.position.set(0, 0.98, 0.5);
   g.add(corps, tete, visiere, brasG, brasD, tasse, pouf, portable);
-  const nom = sprite(texteCanvas([a.nom.toUpperCase()], { police: 56 }), 0.6); nom.position.set(0, 2.55, 0); g.add(nom);
-  const barre = sprite(dessinerBarre(0, dep.couleur), 0.42); barre.position.set(0, 3.05, 0); barre.visible = false; g.add(barre);
-  const bulle = sprite(texteCanvas(['…'], { police: 44 }), 0.55); bulle.position.set(0, 3.55, 0); bulle.visible = false; g.add(bulle);
+  // Au-dessus de la tête : le prénom, et l'équipe dessous, dans le cadre aux couleurs de l'équipe.
+  const nom = sprite(texteCanvas([a.nom.toUpperCase(), `Équipe ${dep.nom}`], { police: 56, couleur: dep.couleur }), 0.84); nom.position.set(0, 2.62, 0); g.add(nom);
+  const barre = sprite(dessinerBarre(0, dep.couleur), 0.42); barre.position.set(0, 3.3, 0); barre.visible = false; g.add(barre);
+  const bulle = sprite(texteCanvas(['…'], { police: 44 }), 0.55); bulle.position.set(0, 3.8, 0); bulle.visible = false; g.add(bulle);
   corps.userData.agent = tete.userData.agent = a.id; maillesCliquables.push(corps, tete);
   scene.add(g);
   barre.userData.agent = a.id; maillesCliquables.push(barre);
@@ -441,7 +442,8 @@ function animer(p, t, dt) {
     p.brasD.rotation.x = -0.9 + (Math.sin(t * 0.8 + p.phase) > 0.85 ? -0.8 : 0); p.brasG.rotation.x = 0;
     p.tasse.position.set(0.48, 1.45 - 0.7 * Math.cos(p.brasD.rotation.x), 0.7 * Math.sin(-p.brasD.rotation.x));
   } else if (p.etat === 'assis' || p.etat === 'debout') {
-    const parle = reunionEnCours && Math.floor(t / 3 + p.phase) % gens.size === 0;
+    // Pendant la réunion, celui dont on entend la voix fait des gestes ; sans voix, chacun son tour.
+    const parle = voix.parleur ? voix.parleur === p.id : reunionEnCours && Math.floor(t / 3 + p.phase) % gens.size === 0;
     p.brasG.rotation.x = 0; p.brasD.rotation.x = parle && !doux.matches ? -0.6 + Math.sin(t * 6) * 0.3 : 0;
   } else { p.brasG.rotation.x = p.brasD.rotation.x = 0; }
   if (p.place?.ecran) p.place.ecran.material.emissiveIntensity = travaille && p.etat === 'poste' ? 0.9 + Math.sin(t * 5 + p.phase) * 0.1 : 0.12;
@@ -875,6 +877,8 @@ function inviter(ids, remplacer, oui = true) {
   for (const id of cible) if (!invites.has(id)) { invites.add(id); allerReunion(gens.get(id)); }
   for (const a of EQUIPE.agents) { const c = $(`inv-${a.id}`); if (c) c.checked = invites.has(a.id); }
   $('bCommencer').disabled = reunionEnCours || !invites.size;
+  // En pleine réunion, quelqu'un qu'on ajoute ou qu'on renvoie entre ou sort aussi de la conversation.
+  if (reunionEnCours && salle.id && invites.size && !remplacer) appel(`/api/reunions/${salle.id}/participants`, { participants: [...invites] }).then(majSalle).catch(() => {});
 }
 $('bReunion').addEventListener('click', () => {
   ouvrirVolet('reunion'); chargerReunions();
@@ -885,24 +889,32 @@ $('bVoirSalle').addEventListener('click', () => voler(CENTRE, 28));
 $('bLever').addEventListener('click', () => { if (!reunionEnCours) inviter([], true); });
 $('fReunion').addEventListener('submit', async (e) => {
   e.preventDefault();
+  voix.debloquer(); // la synthèse vocale doit démarrer sur un geste d'Aba
   try {
-    await appel('/api/reunions', { sujet: $('tSujet').value.trim(), participants: [...invites] });
+    const r = await appel('/api/reunions', { sujet: $('tSujet').value.trim(), participants: [...invites] });
     $('tSujet').value = ''; attendreCR = true; reunionAffichee = null; $('fProposees').hidden = true;
-    $('compteRendu').replaceChildren(el('p', {}, 'La réunion commence. Le compte rendu arrive dans une à deux minutes…'));
+    $('compteRendu').replaceChildren(el('p', {}, 'La réunion a commencé : tout se passe dans la fenêtre de réunion.'));
+    fermerTout(); ouvrirSalle(r, true); voler(CENTRE, 30);
   } catch (err) { $('compteRendu').replaceChildren(el('p', {}, err.message)); }
   rafraichir(); chargerReunions();
 });
+$('bRouvrirSalle').addEventListener('click', () => { if (etat.reunion) { fermerTout(); ouvrirSalle({ id: etat.reunion.id }, false); } });
 async function chargerReunions() {
   const liste = await appel('/api/reunions').catch(() => []);
-  const enCours = liste.find((r) => r.etat === 'en cours');
+  const enCours = liste.find((r) => ['en cours', 'compte rendu'].includes(r.etat));
   $('rEtat').textContent = enCours ? `Réunion en cours avec ${enCours.participants.map(nomDe).join(', ')}.` : 'Coche les participants : ils viennent tout de suite en cercle au rond central. Décoche pour les renvoyer à leur poste.';
-  if (enCours) $('compteRendu').replaceChildren(el('p', {}, 'Tour de table en cours. Le compte rendu arrive dans une à deux minutes…'));
+  $('bRouvrirSalle').hidden = !enCours;
+  if (enCours) $('compteRendu').replaceChildren(el('p', {}, enCours.etat === 'compte rendu' ? 'Compte rendu en cours d\'écriture…' : 'La réunion se passe dans la fenêtre de réunion.'));
   else if (attendreCR || !reunionAffichee) { attendreCR = false; if (liste[0]) afficherReunion(liste[0]); }
-  $('anciennes').replaceChildren(...liste.filter((r) => r.etat !== 'en cours').map((r) => el('li', {},
-    el('button', { type: 'button', onclick: () => afficherReunion(r) }, `${heure(r.debut)} · ${r.etat} · ${dollars(r.cout)} · ${(r.participants ?? []).length} participants${r.sujet ? ` · ${r.sujet.slice(0, 50)}` : ''}`))));
+  $('anciennes').replaceChildren(...liste.filter((r) => r !== enCours).map((r) => el('li', {},
+    el('button', { type: 'button', onclick: () => afficherReunion(r) }, `${heure(r.debut)} · ${r.etat} · ${dollars(r.cout)} · ${(r.participants ?? []).length} participants${r.mail?.etat === 'envoyé' ? ' · mail envoyé' : ''}${r.sujet ? ` · ${r.sujet.slice(0, 50)}` : ''}`))));
 }
 function afficherReunion(r) {
-  reunionAffichee = r.id; $('compteRendu').replaceChildren(...markdown(r.compteRendu || ''));
+  reunionAffichee = r.id;
+  const fil = r.fil ?? [];
+  $('compteRendu').replaceChildren(...markdown(r.compteRendu || ''),
+    ...(fil.length ? [el('details', {}, el('summary', {}, `Ce qui s'est dit (${fil.length} interventions)`),
+      el('ol', { class: 'liste' }, ...fil.map((m) => el('li', {}, el('strong', {}, `${m.de === 'aba' ? 'Toi' : m.de === 'qg' ? 'QG' : nomDe(m.de)} : `), m.texte))))] : []));
   const t = r.tachesProposees ?? [];
   propositions(t, $('proposees'), 'r'); $('fProposees').hidden = !t.length;
 }
@@ -931,6 +943,194 @@ function markdown(texte) {
     sortie.push(h ? el(h[1].length === 1 ? 'h1' : 'h2', {}, enligne(h[2])) : el('p', {}, enligne(l)));
   }
   return sortie;
+}
+
+// ---------- La fenêtre de réunion : on parle à l'équipe, elle répond à voix haute ----------
+// Les voix sont celles du navigateur (synthèse vocale de Windows, Edge ou Chrome), en français.
+// Chaque agent garde la même voix : une voix de femme ou d'homme selon equipe.json → voix, avec sa propre hauteur et son débit.
+const voix = {
+  liste: [], file: [], parleur: null, actif: true, enCours: false,
+  FEMMES: /denise|eloise|hortense|julie|brigitte|vivienne|celeste|coralie|jacqueline|yvette|josephine|amelie|audrey|aurelie|marie|virginie|google fran|female|femme|sylvie|ariane|charline|léa|lea\b/i,
+  HOMMES: /henri|paul|remy|rémy|alain|claude|jerome|jérôme|maurice|yves|thierry|antoine|jean|fabrice|gerard|thomas|nicolas|male|homme|guillaume|daniel|mathieu|fabien/i,
+  charger() {
+    if (!('speechSynthesis' in window)) return;
+    const fr = speechSynthesis.getVoices().filter((v) => /^fr/i.test(v.lang));
+    // Les voix « naturelles » (Edge) d'abord, puis les voix de France avant celles du Canada, de Belgique ou de Suisse.
+    const note = (v) => (/natural|online|neural/i.test(v.name) ? 0 : 2) + (/fr-FR/i.test(v.lang) ? 0 : 1);
+    this.liste = fr.sort((a, b) => note(a) - note(b));
+  },
+  debloquer() { if ('speechSynthesis' in window) { const u = new SpeechSynthesisUtterance(''); u.volume = 0; speechSynthesis.speak(u); } },
+  pour(id) {
+    const a = EQUIPE.agents.find((x) => x.id === id);
+    let h = 0; for (const c of id) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+    const femmes = this.liste.filter((v) => this.FEMMES.test(v.name)), hommes = this.liste.filter((v) => this.HOMMES.test(v.name) && !this.FEMMES.test(v.name));
+    const pool = (a?.voix === 'f' ? femmes : hommes).length ? (a?.voix === 'f' ? femmes : hommes) : this.liste;
+    // Les meilleures voix d'abord : deux personnes de même voix se distinguent par la hauteur.
+    const v = pool[h % Math.min(pool.length, 3)] ?? null;
+    const sansVoixDediee = !(a?.voix === 'f' ? femmes : hommes).length;
+    const hauteur = sansVoixDediee ? (a?.voix === 'f' ? 1.25 : 0.75) + ((h >> 3) % 5) * 0.04 : 0.9 + ((h >> 3) % 5) * 0.05;
+    return { v, hauteur, debit: 1 + ((h >> 6) % 4) * 0.04 };
+  },
+  // Chrome coupe les longues phrases : on lit par morceaux d'une ou deux phrases.
+  morceaux(texte) { return (texte.match(/[^.!?…]+[.!?…]*\s*/g) ?? [texte]).reduce((acc, m) => { if (acc.length && (acc.at(-1) + m).length < 180) acc[acc.length - 1] += m; else acc.push(m); return acc; }, []).map((x) => x.trim()).filter(Boolean); },
+  dire(id, texte, li) { this.file.push({ id, texte, li }); if (!this.enCours) this.suivant(); },
+  suivant() {
+    const x = this.file.shift();
+    if (!x) { this.enCours = false; this.parleur = null; marquerParleur(); salle.apresParole(); return; }
+    this.enCours = true; this.parleur = x.id; marquerParleur();
+    const p = gens.get(x.id); x.li?.classList.add('dit'); x.li?.scrollIntoView({ block: 'nearest' });
+    if (!this.actif || !('speechSynthesis' in window) || !this.liste.length) { // sans voix : la bulle reste le temps de lire
+      if (p) direBulle(p, x.texte, 6);
+      setTimeout(() => { x.li?.classList.remove('dit'); this.suivant(); }, Math.min(9000, 1800 + x.texte.length * 45));
+      return;
+    }
+    const { v, hauteur, debit } = this.pour(x.id), parts = this.morceaux(x.texte);
+    parts.forEach((m, i) => {
+      const u = new SpeechSynthesisUtterance(m); u.lang = v?.lang ?? 'fr-FR'; if (v) u.voice = v; u.pitch = hauteur; u.rate = debit;
+      u.onstart = () => { if (p) direBulle(p, m, 30); };
+      if (i === parts.length - 1) u.onend = u.onerror = () => { if (p) p.bulleFin = performance.now() / 1000 + 1.5; x.li?.classList.remove('dit'); this.suivant(); };
+      speechSynthesis.speak(u);
+    });
+  },
+  taire() { this.file = []; if ('speechSynthesis' in window) speechSynthesis.cancel(); this.enCours = false; this.parleur = null; marquerParleur(); },
+};
+voix.charger(); if ('speechSynthesis' in window) speechSynthesis.addEventListener('voiceschanged', () => voix.charger());
+$('sVoix').checked = localStorage.getItem('qg-voix') !== 'non'; voix.actif = $('sVoix').checked;
+$('sVoix').addEventListener('change', (e) => { voix.actif = e.target.checked; localStorage.setItem('qg-voix', voix.actif ? 'oui' : 'non'); if (!voix.actif && 'speechSynthesis' in window) speechSynthesis.cancel(); });
+
+const salle = { id: null, r: null, vus: 0, minuteur: null, debut: 0, envoi: false, apresParole() { micro.reprendre(); } };
+function ouvrirSalle(r, nouvelle) {
+  if (salle.id !== r.id) { salle.id = r.id; salle.r = null; salle.vus = nouvelle ? 0 : -1; $('sFil').replaceChildren(); voix.taire(); }
+  $('salle').hidden = false; $('salle').classList.remove('reduite'); $('sReduire').setAttribute('aria-expanded', 'true');
+  clearInterval(salle.minuteur); salle.minuteur = setInterval(majSalle, 1200); majSalle();
+  if (nouvelle) $('sTexte').focus();
+}
+function fermerSalle() { (salle.fermeeA ??= []).push(salle.id); clearInterval(salle.minuteur); salle.minuteur = null; $('salle').hidden = true; micro.arreter(); voix.taire(); salle.id = null; }
+function couleurDe(id) { const a = EQUIPE.agents.find((x) => x.id === id); return EQUIPE.departements.find((d) => d.id === a?.departement)?.couleur ?? '#857864'; }
+function marquerParleur() { for (const s of $('sPresents').children) s.classList.toggle('parle', s.dataset.id === voix.parleur); }
+const mm = (ms) => { const s = Math.max(0, Math.floor(ms / 1000)); return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`; };
+async function majSalle(donnee) {
+  if (!salle.id) return;
+  const r = donnee?.id === salle.id ? donnee : await appel(`/api/reunions/${salle.id}`).catch(() => null);
+  if (!r || r.id !== salle.id) return;
+  salle.r = r;
+  const fini = !['en cours', 'compte rendu'].includes(r.etat);
+  $('sTitre').textContent = r.sujet ? `Stand-up · ${r.sujet.slice(0, 28)}${r.sujet.length > 28 ? '…' : ''}` : 'Stand-up';
+  $('sChrono').textContent = mm((r.fin ? Date.parse(r.fin) : Date.now()) - Date.parse(r.debut));
+  $('sCout').textContent = `${dollars(r.cout)}`;
+  const ids = r.participants.join(',');
+  if ($('sPresents').dataset.ids !== ids) {
+    $('sPresents').dataset.ids = ids;
+    $('sPresents').replaceChildren(...r.participants.map((id) => el('span', { 'data-id': id, style: `--c:${couleurDe(id)}` }, nomDe(id))));
+    marquerParleur();
+  }
+  // Les nouvelles répliques : on les affiche, et celles des agents sont dites à voix haute.
+  const fil = r.fil ?? [];
+  if (salle.vus === -1) salle.vus = fil.length; // fenêtre rouverte : on ne relit pas ce qui a déjà été dit
+  if ($('sFil').children.length !== fil.length) {
+    const deja = $('sFil').children.length;
+    for (const [i, m] of fil.entries()) {
+      if (i < deja) continue;
+      const qui = m.de === 'aba' ? 'Toi' : m.de === 'qg' ? 'QG' : `${nomDe(m.de)} · ${EQUIPE.departements.find((d) => d.id === EQUIPE.agents.find((a) => a.id === m.de)?.departement)?.nom ?? ''}`;
+      const li = el('li', { class: m.de === 'aba' || m.de === 'qg' ? m.de : '', style: `--c:${couleurDe(m.de)}` }, el('strong', {}, qui), m.texte);
+      $('sFil').append(li);
+      if (i >= salle.vus && m.de !== 'aba' && m.de !== 'qg') voix.dire(m.de, m.texte, li);
+    }
+    salle.vus = Math.max(salle.vus, fil.length);
+    $('sFil').lastElementChild?.scrollIntoView({ block: 'nearest' });
+  }
+  const statut = r.occupe ? r.occupe.replace('Ils réfléchissent', fil.at(-1)?.de === 'aba' ? 'L\'équipe réfléchit' : 'Ils réfléchissent')
+    : voix.enCours ? `${nomDe(voix.parleur)} parle…` : fini ? '' : micro.ouvert ? 'Micro ouvert : parle, j\'envoie après un silence.' : (r.coutEchanges ?? 0) >= r.plafondEchanges ? `Plafond des échanges atteint (${r.plafondEchanges} $) : termine la réunion pour le compte rendu.` : 'À toi : écris ou appuie sur Parler.';
+  $('sStatut').textContent = statut; $('sStatut').classList.toggle('attente', Boolean(r.occupe));
+  const bloque = Boolean(r.occupe) || r.etat !== 'en cours' || salle.envoi;
+  $('sEnvoyer').disabled = bloque; $('sBSynthese').disabled = bloque || !fil.length; $('sTerminer').disabled = r.etat !== 'en cours' || (Boolean(r.occupe) && r.occupe !== 'Synthèse…');
+  $('sForm').hidden = r.etat !== 'en cours'; $('sBSynthese').hidden = $('sTerminer').hidden = r.etat !== 'en cours'; $('sMainsLibresL').hidden = !micro.dispo || r.etat !== 'en cours';
+  $('sSynthese').hidden = !r.synthese || fini;
+  if (r.synthese && !fini) { if ($('sSynthese').dataset.a !== r.syntheseA) { $('sSynthese').dataset.a = r.syntheseA; $('sSyntheseTexte').replaceChildren(...markdown(r.synthese)); $('sSynthese').open = true; } }
+  if (r.etat === 'en cours' && !r.occupe && !voix.enCours) micro.reprendre();
+  else if (r.occupe) micro.pause();
+  // La fin : le compte rendu dans la fenêtre, et le mail.
+  $('sFin').hidden = r.etat === 'en cours';
+  if (r.etat === 'compte rendu') { $('sCompteRendu').replaceChildren(el('p', {}, 'Le compte rendu s\'écrit (une à deux minutes)…')); $('sMail').textContent = ''; }
+  if (fini) {
+    clearInterval(salle.minuteur); salle.minuteur = r.mail?.etat === 'envoi' ? setInterval(majSalle, 2000) : null; micro.arreter();
+    if ($('sCompteRendu').dataset.id !== r.id + (r.compteRendu ?? '').length) { $('sCompteRendu').dataset.id = r.id + (r.compteRendu ?? '').length; $('sCompteRendu').replaceChildren(...markdown(r.compteRendu || 'Pas de compte rendu.')); }
+    const m = r.mail ?? {};
+    $('sMail').textContent = { 'envoyé': `Compte rendu envoyé par mail à ${m.a}.`, envoi: 'Envoi du mail…', 'échec': `Le mail n'est pas parti : ${m.erreur}`, 'non configuré': 'Envoi automatique pas encore réglé (config.json → mail). En attendant : Ouvrir le mail.' }[m.etat] ?? (r.etat === 'terminée' ? '' : 'Réunion interrompue.');
+    $('sRenvoyer').hidden = !(r.etat === 'terminée' && r.mailPret && m.etat !== 'envoi');
+    $('sRenvoyer').textContent = m.etat === 'envoyé' ? 'Renvoyer le mail' : 'Réessayer l\'envoi';
+    const lien = $('sOuvrirMail'); lien.hidden = !(r.etat === 'terminée' && m.etat !== 'envoyé');
+    if (!lien.hidden) lien.href = `mailto:${encodeURIComponent(m.a ?? '')}?subject=${encodeURIComponent(r.sujetMail ?? 'Compte rendu de réunion')}&body=${encodeURIComponent((r.compteRendu ?? '').slice(0, 1800))}`;
+    $('sVoirTaches').hidden = !(r.tachesProposees ?? []).length;
+    if (!$('reunion').hidden) { attendreCR = true; chargerReunions(); }
+  }
+}
+async function envoyerSalle(texte) {
+  texte = texte.trim(); if (!texte || !salle.id || salle.envoi) return;
+  salle.envoi = true; voix.taire(); micro.pause();
+  try { await majSalle(await appel(`/api/reunions/${salle.id}/message`, { texte })); }
+  catch (err) { $('sStatut').textContent = err.message; }
+  salle.envoi = false; majSalle();
+}
+$('sForm').addEventListener('submit', (e) => { e.preventDefault(); const t = $('sTexte').value; $('sTexte').value = ''; envoyerSalle(t); });
+$('sBSynthese').addEventListener('click', async () => { try { await majSalle(await appel(`/api/reunions/${salle.id}/synthese`, {})); } catch (err) { $('sStatut').textContent = err.message; } });
+$('sTerminer').addEventListener('click', async () => {
+  micro.arreter(); voix.taire();
+  try { const r = await appel(`/api/reunions/${salle.id}/terminer`, {}); clearInterval(salle.minuteur); salle.minuteur = setInterval(majSalle, 2000); majSalle(r); rafraichir(); }
+  catch (err) { $('sStatut').textContent = err.message; }
+});
+$('sRenvoyer').addEventListener('click', async (e) => { e.target.disabled = true; try { majSalle(await appel(`/api/reunions/${salle.id}/mail`, {})); } catch (err) { $('sMail').textContent = err.message; } e.target.disabled = false; });
+$('sFermer').addEventListener('click', () => { const r = salle.r; fermerSalle(); if (r && !r.compteRendu) return; ouvrirVolet('reunion'); chargerReunions(); });
+$('sVoirTaches').addEventListener('click', () => { const r = salle.r; fermerSalle(); ouvrirVolet('reunion'); if (r) afficherReunion(r); chargerReunions(); $('fProposees').scrollIntoView({ block: 'start' }); });
+$('sReduire').addEventListener('click', () => { const reduite = $('salle').classList.toggle('reduite'); $('sReduire').setAttribute('aria-expanded', String(!reduite)); $('sReduire').textContent = reduite ? '+' : '–'; });
+// On déplace la fenêtre en la tenant par son en-tête.
+{
+  let prise = null;
+  $('sTete').addEventListener('pointerdown', (e) => { if (e.target.closest('button')) return; const b = $('salle').getBoundingClientRect(); prise = [e.clientX - b.left, e.clientY - b.top]; $('sTete').setPointerCapture(e.pointerId); });
+  $('sTete').addEventListener('pointermove', (e) => {
+    if (!prise) return; const s = $('salle');
+    s.style.left = `${Math.min(innerWidth - 120, Math.max(0, e.clientX - prise[0]))}px`; s.style.top = `${Math.min(innerHeight - 50, Math.max(0, e.clientY - prise[1]))}px`;
+  });
+  $('sTete').addEventListener('pointerup', () => { prise = null; });
+}
+
+// Le micro de la réunion : « Parler » pour dicter un message (on rappuie pour l'envoyer),
+// ou « Micro ouvert » pour parler librement : le message part après un court silence, et le micro se coupe pendant qu'ils répondent.
+const micro = {
+  Reco: window.SpeechRecognition || window.webkitSpeechRecognition, reco: null, ouvert: false, enPause: false, texte: '', silence: null,
+  get dispo() { return Boolean(this.Reco); },
+  demarrer(continu) {
+    if (!this.Reco || this.reco) return;
+    const reco = new this.Reco(); this.reco = reco; reco.lang = 'fr-FR'; reco.interimResults = true; reco.continuous = true;
+    this.texte = ''; const base = continu ? '' : ($('sTexte').value ? `${$('sTexte').value} ` : '');
+    reco.onresult = (ev) => {
+      let final = '', provisoire = '';
+      for (const x of ev.results) (x.isFinal ? (final += x[0].transcript) : (provisoire += x[0].transcript));
+      this.texte = final; $('sTexte').value = base + final + provisoire;
+      if (continu) { clearTimeout(this.silence); this.silence = setTimeout(() => this.envoyerDicte(), provisoire ? 2200 : 1300); }
+    };
+    reco.onerror = (ev) => { if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') { this.ouvert = false; $('sMainsLibres').checked = false; $('sStatut').textContent = 'Micro refusé par le navigateur : autorise-le (icône à gauche de l\'adresse).'; } };
+    reco.onend = () => {
+      this.reco = null; this.majBouton();
+      if (!continu && $('sParler').dataset.envoyer === 'oui') { $('sParler').dataset.envoyer = ''; const t = $('sTexte').value; $('sTexte').value = ''; envoyerSalle(t); }
+      else if (this.ouvert && !this.enPause) setTimeout(() => this.reprendre(), 300); // Chrome coupe après un long silence : on relance
+    };
+    try { reco.start(); } catch { this.reco = null; }
+    this.majBouton();
+  },
+  envoyerDicte() { const t = $('sTexte').value.trim(); if (!t || !this.ouvert) return; $('sTexte').value = ''; this.pause(); envoyerSalle(t); },
+  pause() { this.enPause = true; clearTimeout(this.silence); if (this.reco) { this.reco.onresult = null; this.reco.abort(); } },
+  reprendre() { this.enPause = false; if (this.ouvert && !this.reco && !voix.enCours && !salle.envoi && salle.r?.etat === 'en cours' && !salle.r?.occupe) this.demarrer(true); },
+  arreter() { this.ouvert = false; $('sMainsLibres').checked = false; this.pause(); this.majBouton(); },
+  majBouton() { const actif = Boolean(this.reco) && !this.ouvert; $('sParler').setAttribute('aria-pressed', String(actif)); $('sParler').textContent = actif ? 'Envoyer la voix' : 'Parler'; $('sParler').disabled = this.ouvert; },
+};
+if (micro.dispo) {
+  $('sParler').hidden = false;
+  $('sParler').addEventListener('click', () => {
+    if (micro.reco) { $('sParler').dataset.envoyer = 'oui'; micro.reco.stop(); return; }
+    voix.taire(); micro.demarrer(false);
+  });
+  $('sMainsLibres').addEventListener('change', (e) => { micro.ouvert = e.target.checked; if (micro.ouvert) { micro.enPause = false; micro.reprendre(); } else micro.pause(); micro.majBouton(); majSalle(); });
 }
 
 // ---------- Barre de commande : écrire ou dicter au QG ----------
@@ -1003,6 +1203,7 @@ async function rafraichir() {
     organiserCercles(etat.agents);
     const r = etat.reunion; const avant = reunionEnCours; reunionEnCours = Boolean(r);
     if (r) { for (const id of r.participants) if (!invites.has(id)) inviter([id], false, true); }
+    if (r && salle.id !== r.id && !salle.fermeeA?.includes(r.id)) ouvrirSalle({ id: r.id }, false); // réunion en cours (page rechargée) : la fenêtre revient
     $('bReunion').textContent = reunionEnCours ? 'Réunion en cours…' : 'Réunion';
     $('bCommencer').disabled = reunionEnCours || !invites.size; $('bLever').disabled = reunionEnCours;
     if (avant && !reunionEnCours) { attendreCR = true; if (!$('reunion').hidden) chargerReunions(); }

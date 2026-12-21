@@ -8,12 +8,21 @@ import { randomBytes, randomUUID } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { envoyerMail } from './mail.js';
 
 const RACINE = path.dirname(fileURLToPath(import.meta.url));
 const lireJson = (f) => JSON.parse(fs.readFileSync(path.join(RACINE, f), 'utf8').replace(/^\uFEFF/, ''));
 // config.json est propre à chaque PC (chemins des dépôts) et n'est pas suivi par Git : on le crée depuis l'exemple.
 if (!fs.existsSync(path.join(RACINE, 'config.json'))) fs.copyFileSync(path.join(RACINE, 'config.exemple.json'), path.join(RACINE, 'config.json'));
 const CONFIG = lireJson('config.json');
+{ // Nouveaux réglages ajoutés à config.json depuis l'exemple, sans toucher aux réglages existants.
+  const exemple = lireJson('config.exemple.json'), manquants = Object.keys(exemple).filter((k) => !(k in CONFIG));
+  if (manquants.length) {
+    for (const k of manquants) CONFIG[k] = exemple[k];
+    fs.writeFileSync(path.join(RACINE, 'config.json'), JSON.stringify(CONFIG, null, 2));
+    console.log(`Nouveaux réglages ajoutés à config.json : ${manquants.join(', ')}`);
+  }
+}
 const EQUIPE = lireJson('equipe.json');
 const DEPTS = EQUIPE.departements;
 const HOTE = '127.0.0.1';
@@ -127,7 +136,7 @@ const reunions = charger(F_REUNIONS, []);
 const missions = charger(F_MISSIONS, []); // une demande d'Aba et les tâches qu'elle a déclenchées
 const matchs = charger(F_MATCHS, []);     // les matchs de détente entre équipes
 for (const t of taches) if (t.etat === 'en jeu' || t.etat === 'en attente') { t.etat = 'interrompue'; t.fin ??= new Date().toISOString(); }
-for (const r of reunions) if (r.etat === 'en cours') r.etat = 'interrompue';
+for (const r of reunions) { if (['en cours', 'compte rendu'].includes(r.etat)) r.etat = 'interrompue'; r.occupe = ''; }
 for (const m of missions) if (m.syntheseEnCours) { m.syntheseEnCours = false; m.syntheseRatee = true; }
 let sauvegardePrevue = false;
 function sauver() {
@@ -433,35 +442,121 @@ function lireTachesProposees(texte) {
   return bloc.split(/\r?\n/).map((l) => l.match(/^\s*[-*•]\s*\**([\w-]+)\**\s*:\s*(.+)$/)).filter(Boolean)
     .map((m) => ({ agent: m[1].toLowerCase(), consigne: m[2].trim() })).filter((t) => agents.has(t.agent));
 }
-async function tenirReunion(r) {
+// Une réunion est vivante : Aba parle (écrit ou dicte), les participants concernés répondent à voix haute,
+// une synthèse est possible à tout moment, et le compte rendu part par mail à la fin.
+const nomAgent = (id) => (id === 'aba' ? 'Aba' : agents.get(id)?.nom ?? id);
+const transcription = (r) => (r.fil ?? []).map((m) => `${nomAgent(m.de)} : ${m.texte}`).join('\n');
+const contexteReunion = (r) => {
   const depuis = Date.now() - 14 * 24 * 3600 * 1000;
   const presents = r.participants.map((id) => agents.get(id)).filter(Boolean);
-  const prompt = `Tu animes la réunion de suivi de la startup Pick'Up pour Aba, le fondateur. Nous sommes le ${new Date().toLocaleString('fr-FR')}.
-Participants autour de la table : ${presents.map((a) => `${a.nom} (${a.poste})`).join(', ')}.
+  return { presents, texte: `Réunion de suivi debout (stand-up) au rond central du QG de Pick'Up, avec Aba, le fondateur. Nous sommes le ${new Date().toLocaleString('fr-FR')}.
+Participants : ${presents.map((a) => `${a.nom} (id ${a.id}, ${a.poste}, équipe ${dept(a)?.nom})`).join(', ')}.
 ${r.sujet ? `Sujet demandé par Aba : ${r.sujet}\n` : ''}
-Activité de chaque participant sur 14 jours. Tu peux lire les rendus cités (chemins relatifs au dossier courant) pour préciser.
-${presents.map((a) => activite(a, depuis)).join('\n')}
+Activité de chaque participant sur 14 jours :
+${presents.map((a) => activite(a, depuis)).join('\n')}` };
+};
+const plafondEchanges = () => CONFIG.plafondEchangesReunionUSD ?? 1.5;
+function lireRepliques(texte, ids) {
+  let json;
+  try { json = JSON.parse(texte.slice(texte.indexOf('{'), texte.lastIndexOf('}') + 1)); } catch { return []; }
+  return (Array.isArray(json.repliques) ? json.repliques : [])
+    .filter((x) => ids.includes(x?.agent) && typeof x.texte === 'string' && x.texte.trim())
+    .map((x) => ({ de: x.agent, texte: x.texte.replace(/\s+/g, ' ').trim().slice(0, 1200), t: new Date().toISOString() }));
+}
+// Fait parler les participants : le tour de table à l'ouverture, puis les réponses à ce que dit Aba.
+async function fairePasser(r, ouverture) {
+  if (r.occupe) throw new Error('Ils sont encore en train de répondre.');
+  if ((r.coutEchanges ?? 0) >= plafondEchanges()) throw new Error(`Plafond de la réunion atteint (${plafondEchanges()} $ d'échanges). Termine-la pour avoir le compte rendu.`);
+  verifierPlafond();
+  r.occupe = ouverture ? 'Tour de table…' : 'Ils réfléchissent…'; sauver();
+  const { presents, texte } = contexteReunion(r);
+  const ids = presents.map((a) => a.id);
+  const prompt = `${texte}
+
+${ouverture ? '' : `Ce qui s'est dit jusqu'ici :\n${transcription(r)}\n\n`}Tu fais parler les participants, à l'oral : leurs répliques sont lues à voix haute par une synthèse vocale.
+${ouverture
+    ? `Ouvre la réunion : chaque participant (${Math.min(8, ids.length)} au plus, les plus concernés d'abord) fait son point en une ou deux phrases à la première personne : ce qu'il a fait, ce qui est en cours, ce qui le bloque.${r.sujet ? ' Ramène-le au sujet demandé.' : ''}`
+    : 'Réponds à la dernière intervention d\'Aba. Si Aba s\'adresse à quelqu\'un par son prénom, c\'est cette personne qui répond. Sinon, seuls répondent les 1 à 3 participants les plus concernés. Ils peuvent se répondre entre eux.'}
+Règles : français parlé, ton vestiaire, phrases courtes, pas de Markdown ni de liste ni d'emoji, 50 mots au plus par réplique. N'invente aucun travail qui n'apparaît pas dans l'activité ci-dessus. Si une action est nécessaire, le participant propose de la prendre en tâche.
+Réponds UNIQUEMENT avec un objet JSON, sans texte autour :
+{"repliques": [{"agent": "<id du participant>", "texte": "<ce qu'il dit>"}]}
+Ids possibles : ${ids.join(', ')}.`;
+  try {
+    const res = await attendreClaude(argumentsSansOutils(CONFIG.plafondDiscussionUSD ?? 0.25), AGENTS_DIR, prompt);
+    r.cout = +((r.cout ?? 0) + (res.cout ?? 0)).toFixed(4); r.coutEchanges = +((r.coutEchanges ?? 0) + (res.cout ?? 0)).toFixed(4);
+    const repliques = res.erreur ? [] : lireRepliques(res.texte, ids);
+    if (repliques.length) r.fil.push(...repliques);
+    else r.fil.push({ de: 'qg', texte: res.erreur ? `Pas de réponse de Claude Code (code ${res.code}).` : 'Personne n\'a su répondre. Reformule ou interpelle quelqu\'un par son prénom.', t: new Date().toISOString() });
+  } finally { r.occupe = ''; sauver(); }
+}
+async function faireSynthese(r) {
+  if (r.occupe) throw new Error('Ils sont encore en train de répondre.');
+  if (!(r.fil ?? []).length) throw new Error('Rien à synthétiser pour l\'instant.');
+  verifierPlafond();
+  r.occupe = 'Synthèse…'; sauver();
+  const prompt = `Voici une réunion en cours entre Aba et son équipe.
+${r.sujet ? `Sujet : ${r.sujet}\n` : ''}
+${transcription(r)}
+
+Fais la synthèse pour Aba, en français, en Markdown, 120 mots au plus :
+## Où on en est
+2 à 4 puces.
+## À décider
+Les questions ouvertes, ou « Rien pour l'instant ».`;
+  try {
+    const res = await attendreClaude(argumentsSansOutils(CONFIG.plafondDiscussionUSD ?? 0.25), AGENTS_DIR, prompt);
+    r.cout = +((r.cout ?? 0) + (res.cout ?? 0)).toFixed(4);
+    if (!res.erreur) { r.synthese = res.texte.trim(); r.syntheseA = new Date().toISOString(); }
+  } finally { r.occupe = ''; sauver(); }
+}
+async function terminerReunion(r) {
+  r.etat = 'compte rendu'; r.occupe = 'Compte rendu…'; sauver();
+  const { presents, texte } = contexteReunion(r);
+  const prompt = `${texte}
+Tu peux lire les rendus cités (chemins relatifs au dossier courant) pour préciser.
+
+${(r.fil ?? []).length ? `Ce qui s'est dit pendant la réunion :\n${transcription(r)}` : 'Aucun échange : fais le tour de table à partir de l\'activité.'}
 
 Rédige le compte rendu en français, en Markdown, concret, au ton vestiaire :
 # Réunion de suivi du <date>
+## En bref
+3 phrases au plus : ce qu'il faut retenir.
 ## Tour de table
-Pour chaque participant, une ligne « - **Prénom (poste)** : » où il dit en une ou deux phrases, à la première personne, ce qu'il a fait, ce qui est en cours, ce qui le bloque et son prochain pas. S'il n'a rien fait, il le dit et propose par quoi commencer.
+Pour chaque participant, une ligne « - **Prénom (poste)** : » où il dit en une ou deux phrases ce qu'il a fait, ce qui est en cours, ce qui le bloque et son prochain pas.
 ## Décisions pour Aba
-Liste numérotée.
+Liste numérotée : ce qui a été décidé pendant la réunion, puis ce qui reste à trancher.
 ## Tâches proposées
 Une ligne par tâche, exactement au format « - <id de l'agent> : <consigne complète> », uniquement pour les participants (ids : ${presents.map((a) => a.id).join(', ')}).
 N'invente aucun travail qui n'apparaît pas ci-dessus ou dans les rendus.`;
   const args = [...BASE(), '--tools', 'Read,Grep,Glob', '--disallowedTools', 'Read(**/.env*)', '--strict-mcp-config', '--no-session-persistence', '--max-budget-usd', String(CONFIG.plafondReunionUSD ?? 1)];
   const res = await attendreClaude(args, AGENTS_DIR, prompt);
-  r.fin = new Date().toISOString(); r.cout = res.cout;
-  if (res.erreur) { r.etat = 'échec'; r.compteRendu = res.texte || `Pas de réponse de Claude Code (code ${res.code}). ${res.stderr.slice(-500)}`; }
-  else {
-    r.etat = 'terminée'; r.compteRendu = res.texte; r.tachesProposees = lireTachesProposees(res.texte);
-    fs.mkdirSync(path.join(DONNEES, 'reunions'), { recursive: true });
-    fs.writeFileSync(path.join(DONNEES, 'reunions', `${r.debut.slice(0, 16).replace(/[T:]/g, '-')}.md`), res.texte);
-  }
+  r.fin = new Date().toISOString(); r.cout = +((r.cout ?? 0) + (res.cout ?? 0)).toFixed(4); r.occupe = '';
+  if (res.erreur) { r.etat = 'échec'; r.compteRendu = res.texte || `Pas de réponse de Claude Code (code ${res.code}). ${res.stderr.slice(-500)}`; sauver(); return; }
+  r.etat = 'terminée'; r.compteRendu = res.texte; r.tachesProposees = lireTachesProposees(res.texte);
+  fs.mkdirSync(path.join(DONNEES, 'reunions'), { recursive: true });
+  const fil = (r.fil ?? []).length ? `\n\n---\n\n## Ce qui s'est dit\n\n${(r.fil ?? []).map((m) => `- **${nomAgent(m.de)}** : ${m.texte}`).join('\n')}\n` : '';
+  fs.writeFileSync(path.join(DONNEES, 'reunions', `${r.debut.slice(0, 16).replace(/[T:]/g, '-')}.md`), res.texte + fil);
+  sauver();
+  await envoyerCompteRendu(r);
+}
+// Le compte rendu part à Aba seul, par SMTP (config.json → mail). Sans réglage, la page propose « Ouvrir le mail ».
+function reglageMail() {
+  const m = CONFIG.mail ?? {}, s = m.smtp ?? {};
+  const motDePasse = process.env.QG_SMTP_MOT_DE_PASSE || s.motDePasse;
+  if (!m.a || !s.hote || !s.utilisateur || !motDePasse) return null;
+  return { hote: s.hote, port: s.port ?? 465, securise: s.securise ?? (s.port ?? 465) === 465, utilisateur: s.utilisateur, motDePasse, de: m.de || s.utilisateur, a: m.a };
+}
+const sujetMail = (r) => `QG Pick'Up · Réunion du ${new Date(r.debut).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}${r.sujet ? ` · ${court(r.sujet, 60)}` : ''}`;
+const texteMail = (r) => `${r.compteRendu}\n\n--\nParticipants : ${r.participants.map(nomAgent).join(', ')}.\nDurée : ${Math.max(1, Math.round((Date.parse(r.fin) - Date.parse(r.debut)) / 60000))} min · Coût : ${(r.cout ?? 0).toFixed(2)} $.\nEnvoyé par le QG Pick'Up (ton PC).`;
+async function envoyerCompteRendu(r) {
+  const reglage = reglageMail();
+  if (!reglage) { r.mail = { etat: 'non configuré', a: CONFIG.mail?.a ?? '' }; sauver(); return; }
+  r.mail = { etat: 'envoi', a: reglage.a }; sauver();
+  try { await envoyerMail({ ...reglage, sujet: sujetMail(r), texte: texteMail(r) }); r.mail = { etat: 'envoyé', a: reglage.a, le: new Date().toISOString() }; }
+  catch (e) { r.mail = { etat: 'échec', a: reglage.a, erreur: String(e.message).slice(0, 300) }; console.log(`Mail du compte rendu non envoyé : ${e.message}`); }
   sauver();
 }
+const vueReunion = (r) => ({ ...r, plafondEchanges: plafondEchanges(), mailPret: Boolean(reglageMail()), sujetMail: r.compteRendu ? sujetMail(r) : undefined });
 
 // ---------- Répartition : la cheffe de projet analyse le besoin et l'affecte aux équipes concernées ----------
 const SPORTS = ['foot', 'basket', 'hand', 'volley'];
@@ -545,7 +640,7 @@ async function api(req, res, url) {
   const m = req.method, p = url.pathname;
   if (m === 'GET' && p === '/api/etat') {
     const actives = taches.filter((t) => t.etat === 'en jeu');
-    const reunion = reunions.find((r) => r.etat === 'en cours');
+    const reunion = reunions.find((r) => ['en cours', 'compte rendu'].includes(r.etat));
     return repondre(res, 200, {
       enJeu: actives.length, enAttente: taches.filter((t) => t.etat === 'en attente').length,
       depenseJour: depenseDuJour(), plafondJour: CONFIG.plafondJourUSD, plafondTache: CONFIG.plafondTacheUSD, simultanees: CONFIG.tachesSimultanees,
@@ -553,7 +648,7 @@ async function api(req, res, url) {
       agents: Object.fromEntries([...taches.filter((t) => t.etat === 'en attente'), ...actives].map((t) => [t.agent,
         { tache: t.id, etat: t.etat, groupe: t.groupe ?? t.id, progression: progression(t), action: t.etat === 'en jeu' ? (t.action ?? '') : 'Attend son tour', consigne: court(t.consigne, 80) }])),
       termineesRecentes: taches.filter((t) => t.fin && Date.now() - Date.parse(t.fin) < 15000).map((t) => ({ agent: t.agent, etat: t.etat })),
-      reunion: reunion ? { id: reunion.id, participants: reunion.participants } : null,
+      reunion: reunion ? { id: reunion.id, participants: reunion.participants, etat: reunion.etat, occupe: reunion.occupe, messages: reunion.fil?.length ?? 0 } : null,
       repartiteur: REPARTITEUR.id,
     });
   }
@@ -637,16 +732,57 @@ ${fil ? `Conversation jusqu'ici :\n${fil}\n\n` : ''}Aba : ${message.trim()}`;
     matchs.push(x); sauver();
     return repondre(res, 201, x);
   }
-  if (m === 'GET' && p === '/api/reunions') return repondre(res, 200, reunions.slice(-20).reverse());
+  if (m === 'GET' && p === '/api/reunions') return repondre(res, 200, reunions.slice(-20).reverse().map(vueReunion));
   if (m === 'POST' && p === '/api/reunions') {
     const { sujet, participants } = await lireCorps(req);
-    if (reunions.some((r) => r.etat === 'en cours')) throw new Error('Une réunion est déjà en cours.');
+    if (reunions.some((r) => ['en cours', 'compte rendu'].includes(r.etat))) throw new Error('Une réunion est déjà en cours.');
     const ids = [...new Set(Array.isArray(participants) ? participants : [])].filter((id) => agents.has(id));
     if (!ids.length) throw new Error('Choisis au moins un participant.');
     verifierPlafond();
-    const r = { id: randomUUID(), etat: 'en cours', debut: new Date().toISOString(), participants: ids, sujet: typeof sujet === 'string' ? sujet.trim().slice(0, 1000) : '' };
-    reunions.push(r); sauver(); tenirReunion(r);
-    return repondre(res, 201, r);
+    const r = { id: randomUUID(), etat: 'en cours', debut: new Date().toISOString(), participants: ids, sujet: typeof sujet === 'string' ? sujet.trim().slice(0, 1000) : '', fil: [], cout: 0, coutEchanges: 0, occupe: '' };
+    reunions.push(r); sauver(); fairePasser(r, true).catch((e) => console.log(`Tour de table : ${e.message}`));
+    return repondre(res, 201, vueReunion(r));
+  }
+  const mreu = p.match(/^\/api\/reunions\/([\w-]{36})(?:\/(message|synthese|terminer|mail|participants))?$/);
+  if (mreu) {
+    const r = reunions.find((x) => x.id === mreu[1]);
+    if (!r) return repondre(res, 404, { erreur: 'Réunion inconnue' });
+    const action = mreu[2];
+    if (m === 'GET' && !action) return repondre(res, 200, vueReunion(r));
+    if (m === 'POST' && action === 'mail') {
+      if (!r.compteRendu || r.etat !== 'terminée') throw new Error('Pas encore de compte rendu.');
+      if (!reglageMail()) throw new Error('Envoi par mail non réglé : renseigne mail dans config.json.');
+      await envoyerCompteRendu(r); return repondre(res, 200, vueReunion(r));
+    }
+    if (m !== 'POST' || !action) return repondre(res, 405, { erreur: 'Méthode refusée' });
+    if (r.etat !== 'en cours') throw new Error('Cette réunion est terminée.');
+    if (action === 'participants') {
+      const { participants } = await lireCorps(req);
+      const ids = [...new Set(Array.isArray(participants) ? participants : [])].filter((id) => agents.has(id));
+      if (ids.length) { r.participants = ids; sauver(); }
+      return repondre(res, 200, vueReunion(r));
+    }
+    if (action === 'message') {
+      const { texte } = await lireCorps(req);
+      if (typeof texte !== 'string' || !texte.trim() || texte.length > 2000) throw new Error('Message vide ou trop long');
+      if (r.occupe) throw new Error('Ils sont encore en train de répondre.');
+      if ((r.coutEchanges ?? 0) >= plafondEchanges()) throw new Error(`Plafond de la réunion atteint (${plafondEchanges()} $ d'échanges). Termine-la pour avoir le compte rendu.`);
+      verifierPlafond();
+      r.fil.push({ de: 'aba', texte: texte.trim(), t: new Date().toISOString() });
+      fairePasser(r, false).catch((e) => { r.fil.push({ de: 'qg', texte: e.message, t: new Date().toISOString() }); sauver(); });
+      return repondre(res, 202, vueReunion(r));
+    }
+    if (action === 'synthese') {
+      if (r.occupe) throw new Error('Ils sont encore en train de répondre.');
+      if (!r.fil.length) throw new Error('Rien à synthétiser pour l\'instant.');
+      verifierPlafond(); faireSynthese(r).catch(() => {});
+      return repondre(res, 202, vueReunion(r));
+    }
+    if (action === 'terminer') {
+      if (r.occupe && r.occupe !== 'Synthèse…') throw new Error('Laisse-les finir leur réponse.');
+      terminerReunion(r).catch((e) => { r.etat = 'échec'; r.occupe = ''; r.compteRendu = e.message; sauver(); });
+      return repondre(res, 202, vueReunion(r));
+    }
   }
   return repondre(res, 404, { erreur: 'Route inconnue' });
 }

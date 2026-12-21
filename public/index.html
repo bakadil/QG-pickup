@@ -125,6 +125,7 @@
       <button type="button" id="bVoirSalle" class="second">Voir le rond central</button>
     </div>
   </form>
+  <button id="bRouvrirSalle" type="button" hidden>Ouvrir la fenêtre de réunion</button>
   <div id="compteRendu"></div>
   <form id="fProposees" hidden>
     <h3>Tâches proposées</h3>
@@ -158,6 +159,44 @@
   <h3>Derniers matchs</h3>
   <ol id="derniersMatchs" class="matchs"></ol>
 </aside>
+
+<section id="salle" hidden aria-labelledby="sTitre">
+  <header id="sTete">
+    <h2 id="sTitre">Stand-up</h2>
+    <span id="sChrono" class="chrono">00:00</span>
+    <span id="sCout" class="coutR"></span>
+    <button id="sReduire" type="button" class="petit second" aria-label="Réduire la fenêtre" aria-expanded="true">–</button>
+  </header>
+  <div id="sCorps">
+    <div id="sPresents" class="presents" aria-label="Participants"></div>
+    <ol id="sFil" aria-live="polite"></ol>
+    <p id="sStatut" class="note"></p>
+    <details id="sSynthese" hidden><summary>Synthèse</summary><div id="sSyntheseTexte"></div></details>
+    <form id="sForm" autocomplete="off">
+      <label for="sTexte" class="cache">Ton message à la réunion</label>
+      <input id="sTexte" type="text" placeholder="Parle à l'équipe, ou @prénom…">
+      <button id="sParler" type="button" class="micro" aria-pressed="false" hidden>Parler</button>
+      <button id="sEnvoyer" type="submit">Envoyer</button>
+    </form>
+    <div class="sOptions">
+      <label id="sMainsLibresL" hidden><input type="checkbox" id="sMainsLibres"> Micro ouvert</label>
+      <label><input type="checkbox" id="sVoix" checked> Leurs voix</label>
+      <span class="espace"></span>
+      <button id="sBSynthese" type="button" class="petit second">Synthèse</button>
+      <button id="sTerminer" type="button" class="petit">Fin de la réunion</button>
+    </div>
+    <div id="sFin" hidden>
+      <div id="sCompteRendu"></div>
+      <p id="sMail" class="note"></p>
+      <div class="boutons">
+        <button id="sRenvoyer" type="button" class="petit second" hidden>Renvoyer le mail</button>
+        <a id="sOuvrirMail" class="bouton second petit" hidden>Ouvrir le mail</a>
+        <button id="sVoirTaches" type="button" class="petit second">Tâches proposées</button>
+        <button id="sFermer" type="button" class="petit">Fermer</button>
+      </div>
+    </div>
+  </div>
+</section>
 
 <div id="journal" hidden role="dialog" aria-labelledby="jTitre">
   <div class="boite ecranAgent">

@@ -162,3 +162,39 @@ button.petit{padding:6px 10px;font-size:13px;min-height:0}
 ol.matchs{list-style:none;padding:0}
 ol.matchs li{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid var(--ligne)}
 ol.matchs .score{font-family:"Big Shoulders Display",Impact,sans-serif;font-weight:900;font-size:20px}
+
+/* Fenêtre de réunion : posée dans le monde, en bas à gauche, déplaçable par son en-tête */
+#salle{position:fixed;left:12px;top:136px;width:min(400px,calc(100vw - 24px));max-height:calc(100vh - 230px);display:flex;flex-direction:column;background:var(--surf);border:2px solid var(--ligne);border-top:6px solid var(--basket);border-radius:6px;box-shadow:0 14px 34px rgba(0,0,0,.5);z-index:6}
+#salle[hidden]{display:none}
+#sTete{display:flex;align-items:center;gap:10px;padding:8px 10px 8px 14px;background:#0d0b09;cursor:move;user-select:none;touch-action:none;border-bottom:2px dashed var(--ligne)}
+#sTitre{font-size:28px;font-weight:900;flex:1}
+.chrono{font-family:"Big Shoulders Display",sans-serif;font-weight:900;font-size:24px;color:var(--basket);font-variant-numeric:tabular-nums}
+.coutR{font-size:13px;color:var(--craie2)}
+#sReduire{min-width:36px;font-size:18px}
+#sCorps{display:flex;flex-direction:column;gap:6px;padding:10px 12px 12px;overflow:hidden;min-height:0}
+#salle.reduite #sCorps{display:none}
+#salle.reduite{max-height:none}
+.presents{display:flex;flex-wrap:wrap;gap:4px}
+.presents span{font-size:12px;padding:1px 8px;border:1px solid var(--c,var(--controle));border-radius:999px;color:var(--craie2)}
+.presents span.parle{background:var(--c);color:var(--bitume);font-weight:600}
+#sFil{list-style:none;margin:0;padding:0 2px 0 0;display:grid;align-content:start;gap:6px;overflow-y:auto;min-height:120px;flex:1}
+#sFil li{font-size:14px;line-height:1.4;padding:6px 10px;background:var(--bitume);border-left:3px solid var(--c,var(--controle));border-radius:3px}
+#sFil li strong{display:block;font-size:12px;color:var(--c,var(--craie2));letter-spacing:.02em}
+#sFil li.aba{background:var(--surf2);border-left-color:var(--craie);margin-left:28px}
+#sFil li.qg{border-left-color:var(--alerte);color:var(--craie2)}
+#sFil li.dit{outline:1px solid var(--c)}
+#sStatut{margin:0;min-height:20px}
+#sStatut.attente::after{content:"";display:inline-block;width:8px;height:8px;margin-left:6px;border-radius:50%;background:var(--basket);animation:clignote 1s steps(2) infinite}
+@keyframes clignote{50%{opacity:.2}}
+#sForm{display:flex;gap:6px;margin:0}
+#sForm input{flex:1;min-height:44px;font:15px/1.3 inherit;font-family:inherit;background:var(--bitume);color:var(--craie);border:2px solid var(--controle);border-radius:4px;padding:6px 10px}
+.sOptions{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:13px;color:var(--craie2)}
+.sOptions label{display:flex;align-items:center;gap:4px}
+.sOptions .espace{flex:1}
+#sSynthese{margin:0;max-height:30vh;overflow:auto;font-size:14px}
+#sSynthese h1,#sSynthese h2,#sFin h1,#sFin h2{font-size:18px;margin:8px 0 4px}
+#sFin{overflow:auto;max-height:46vh;border-top:2px dashed var(--ligne);padding-top:8px;font-size:14px}
+#sFin .boutons{justify-content:flex-start}
+a.bouton{display:inline-flex;align-items:center;padding:6px 10px;font-size:13px;background:var(--surf2);color:var(--craie);border:2px solid var(--controle);border-radius:4px;text-decoration:none}
+@media (prefers-reduced-motion: reduce){#sStatut.attente::after{animation:none}}
+#salle [hidden]{display:none!important}
