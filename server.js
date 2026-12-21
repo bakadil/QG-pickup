@@ -188,7 +188,7 @@ function argumentsTache(a) {
   const autorises = profil.autorises.map((x) => (x === 'Edit(./**)' ? `Edit(/${sonDossier}/**)` : x));
   // Décision d'Aba (19/12) : les testeurs peuvent démarrer l'infra locale (jamais l'arrêter ni l'effacer).
   if (a.profil === 'qa' && CONFIG.testeursInfraUp !== false) autorises.push('Bash(pnpm infra:up)');
-  const args = [...BASE(), '--max-budget-usd', String(CONFIG.plafondTacheUSD ?? 2), '--tools', profil.outils.join(','),
+  const args = [...BASE(), '--max-budget-usd', String(CONFIG.plafondTacheUSD ?? 2), '--tools', [...profil.outils, ...(connecteurs.length ? ['ToolSearch'] : [])].join(','),
     '--allowedTools', ...autorises, ...connecteurs];
   if (profil.interdits.length) args.push('--disallowedTools', ...profil.interdits);
   if (!Array.isArray(connecteurs) || !connecteurs.length) args.push('--strict-mcp-config');
