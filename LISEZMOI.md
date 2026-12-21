@@ -37,9 +37,9 @@ Sans réglage, la fenêtre propose « Ouvrir le mail » (ton logiciel de mail, p
 
 ## Les skills
 
-Chaque agent a au moins deux skills complémentaires, copiés dans `skills/` (48 skills, sources et licences dans `skills/SOURCES.md` et `skills/LICENCES/`). Au démarrage, le serveur copie ceux de chaque agent dans `agents/<id>/.claude/skills/`. Pour en changer, modifie la liste `skills` de l'agent dans `equipe.json`.
+Chaque agent a au moins deux skills complémentaires, copiés dans `skills/` (48 skills, sources et licences dans `skills/SOURCES.md` et `skills/LICENCES/`). Au démarrage, le serveur les copie tous dans `agents/<id>/.claude/skills/` de chaque agent. La liste `skills` de `equipe.json` indique sa spécialité.
 
-Spec Kit (GitHub) : les profils « code » reçoivent en plus les 9 skills `speckit-*` (`/speckit-specify`, `/speckit-plan`, `/speckit-tasks`, `/speckit-implement`…) et peuvent lancer les scripts `.specify/scripts/bash/`. Pour une nouvelle fonctionnalité, Asmaa leur demande d'écrire la spec, le plan et les tâches avant de coder. Il faut que le dépôt contienne `.specify/` (PR « chore: ajouter Spec Kit » dans chaque dépôt Pick'Up).
+Spec Kit (GitHub) : les profils « code » s'en servent (9 skills `speckit-*` : `/speckit-specify`, `/speckit-plan`, `/speckit-tasks`, `/speckit-implement`…) et peuvent lancer les scripts `.specify/scripts/bash/`. Pour une nouvelle fonctionnalité, Asmaa leur demande d'écrire la spec, le plan et les tâches avant de coder. Il faut que le dépôt contienne `.specify/` (PR « chore: ajouter Spec Kit » dans chaque dépôt Pick'Up).
 
 ## Sécurité : ce qui est verrouillé
 
@@ -48,6 +48,7 @@ Spec Kit (GitHub) : les profils « code » reçoivent en plus les 9 skills `spec
 - Ce que tu tapes passe par l'entrée standard de Claude Code, jamais en ligne de commande.
 - `--setting-sources project` : tes réglages personnels de Claude Code ne s'appliquent pas aux agents.
 - Plafonds (dans `config.json`) : 2 $ par tâche, 0,25 $ par discussion ou réplique de réunion, 1,5 $ d'échanges par réunion (`plafondEchangesReunionUSD`), 1 $ pour son compte rendu, 10 $ par jour, 4 tâches en même temps, modèle Sonnet.
+- Tous les agents lisent les 4 dépôts et Git (`git status`, `log`, `diff`, `show`, `branch`, `fetch origin`). Tous sauf `lecture-stricte` lisent aussi GitHub avec `gh` (PR, tickets, CI), avec la connexion `gh` de ton PC.
 - Aucun agent ne peut lancer `git push`, `git reset`, `rm`, `docker`, `curl` ni `npx`, ni lire un fichier `.env`.
 - Aucun connecteur par défaut (`--strict-mcp-config`). Pour en ouvrir un : `config.json` → `connecteurs`, l'id de l'agent et la liste **exacte** des outils, en lecture ou en brouillon seulement (par exemple `"yasmine": ["mcp__gmail__create_draft"]`). Jamais d'outil d'envoi ni de suppression.
 - `config.json`, `donnees/` et `agents/` sont exclus de Git. Aucun secret dans le dépôt.

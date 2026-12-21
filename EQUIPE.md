@@ -1,6 +1,6 @@
 # L'équipe de Pick'Up
 
-Une vraie boîte tech web et mobile : 26 agents dans 12 équipes. Chacun a au moins deux skills qui vont ensemble. Le fichier qui fait foi pour le serveur est `equipe.json`.
+Une vraie boîte tech web et mobile : 26 agents dans 12 équipes. Chacun a accès à tous les skills et aux 4 dépôts ; la colonne Skills donne sa spécialité. Le fichier qui fait foi pour le serveur est `equipe.json`.
 
 ## Management
 _Pilotage, tech leads et managers des équipes_
