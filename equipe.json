@@ -349,73 +349,85 @@
       "id": "management",
       "nom": "Management",
       "role": "Pilotage, tech leads et managers des équipes",
-      "couleur": "#F3EDE0"
+      "couleur": "#F3EDE0",
+      "manager": "ines"
     },
     {
       "id": "dev",
       "nom": "Développement",
       "role": "Application mobile et API",
-      "couleur": "#FF6A2B"
+      "couleur": "#FF6A2B",
+      "manager": "yanis"
     },
     {
       "id": "web",
       "nom": "Équipe web",
       "role": "Front web, site vitrine, textes et langues",
-      "couleur": "#FF7AB6"
+      "couleur": "#FF7AB6",
+      "manager": "yanis"
     },
     {
       "id": "integration",
       "nom": "Intégration",
       "role": "Assemblage des dépôts, builds, mise en production",
-      "couleur": "#D9A066"
+      "couleur": "#D9A066",
+      "manager": "yanis"
     },
     {
       "id": "tests",
       "nom": "Tests",
       "role": "Carnets de non-régression, recette",
-      "couleur": "#1FB8A6"
+      "couleur": "#1FB8A6",
+      "manager": "yanis"
     },
     {
       "id": "infra",
       "nom": "Infra",
       "role": "Serveurs, CI/CD, sauvegardes, coûts",
-      "couleur": "#C9B48A"
+      "couleur": "#C9B48A",
+      "manager": "yanis"
     },
     {
       "id": "data",
       "nom": "Data",
       "role": "Base de données, données qui circulent, indicateurs",
-      "couleur": "#2D9CDB"
+      "couleur": "#2D9CDB",
+      "manager": "yanis"
     },
     {
       "id": "audit",
       "nom": "Audit",
       "role": "Sécurité, normes et réglementations avant la prod",
-      "couleur": "#F25A5C"
+      "couleur": "#F25A5C",
+      "manager": "karim"
     },
     {
       "id": "marketing",
       "nom": "Marketing",
       "role": "Lancement, stores, croissance en production",
-      "couleur": "#D5F03C"
+      "couleur": "#D5F03C",
+      "manager": "sarah"
     },
     {
       "id": "social",
       "nom": "Réseaux sociaux",
       "role": "Publications, suivi, communauté en ligne",
-      "couleur": "#F2C94C"
+      "couleur": "#F2C94C",
+      "manager": "sarah"
     },
     {
       "id": "recherche",
       "nom": "Recherche",
       "role": "Améliorations, veille, prototypes",
-      "couleur": "#9DB4E6"
+      "couleur": "#9DB4E6",
+      "manager": "karim"
     },
     {
       "id": "support",
       "nom": "Support",
       "role": "Utilisateurs, FAQ, retours terrain",
-      "couleur": "#43B65D"
+      "couleur": "#43B65D",
+      "manager": "sarah"
     }
   ],
   "agents": [
@@ -423,7 +435,7 @@
       "id": "ines",
       "nom": "Asmaa",
       "voix": "f",
-      "poste": "Cheffe de projet",
+      "poste": "Cheffe des managers",
       "departement": "management",
       "profil": "lecture",
       "depots": [
@@ -436,7 +448,9 @@
         "launch",
         "verification-before-completion"
       ],
-      "mission": "Pilote le projet : jalons, planning des versions, répartition des tâches entre les équipes, animation des réunions de suivi, suivi des risques (carte vide, stores, coûts SMS)."
+      "mission": "Point d'entrée du QG : toute demande d'Aba passe par elle. Elle l'analyse, la répartit entre les managers (Yanis, Karim, Sarah), qui la descendent à leurs équipes, puis elle rassemble les rendus et répond à Aba. Suit aussi les jalons, les réunions et les risques (carte vide, stores, coûts SMS).",
+      "couleur": "#FF4F9A",
+      "allure": "asmaa"
     },
     {
       "id": "yanis",
@@ -456,7 +470,7 @@
         "differential-review",
         "supabase-postgres-best-practices"
       ],
-      "mission": "Manage les équipes dev, web, intégration et infra : architecture, revues de code, cohérence entre le monorepo et les trois dépôts extraits, TypeScript strict, atomicité des inscriptions."
+      "mission": "Manage les équipes dev, web, intégration, tests, infra et data : architecture, revues de code, cohérence entre le monorepo et les trois dépôts extraits, TypeScript strict, atomicité des inscriptions."
     },
     {
       "id": "karim",
@@ -476,7 +490,7 @@
         "customer-research",
         "onboarding"
       ],
-      "mission": "Tient le backlog et les spécifications, priorise, rédige les décisions datées et les hypothèses à valider (format H-xx). Propose, ne modifie jamais les spécifications lui-même."
+      "mission": "Manage les équipes recherche et audit. Tient le backlog et les spécifications, priorise, rédige les décisions datées et les hypothèses à valider (format H-xx). Propose, ne modifie jamais les spécifications lui-même."
     },
     {
       "id": "sarah",

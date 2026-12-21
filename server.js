@@ -39,6 +39,10 @@ fs.mkdirSync(DONNEES, { recursive: true });
 const agents = new Map(EQUIPE.agents.map((a) => [a.id, a]));
 const dept = (a) => DEPTS.find((d) => d.id === a.departement);
 const REPARTITEUR = agents.get(EQUIPE.repartiteur) ?? EQUIPE.agents[0];
+// La hiérarchie : Asmaa (REPARTITEUR) → les managers (champ « manager » de chaque équipe) → les membres.
+const MANAGERS = [...new Set(DEPTS.map((d) => d.manager))].filter((id) => agents.has(id) && id !== REPARTITEUR.id).map((id) => agents.get(id));
+const managerDe = (a) => (a === REPARTITEUR ? null : MANAGERS.includes(a) ? REPARTITEUR : agents.get(dept(a)?.manager) ?? REPARTITEUR);
+const equipesDe = (m) => DEPTS.filter((d) => d.manager === m.id);
 
 // ---------- Dossiers des agents ----------
 const MARQUE = '<!-- Fichier généré par le QG. Supprime cette ligne pour garder tes modifications. -->';
@@ -85,6 +89,10 @@ Aba est le fondateur et porteur du projet : c'est lui qui valide, pousse, fusion
 
 ## Ta mission
 ${a.mission}
+
+## Ta place dans l'équipe
+${a === REPARTITEUR ? `Tu es le point d'entrée du QG. Tu répartis les demandes d'Aba entre les managers : ${MANAGERS.map((m) => `${m.nom} (${equipesDe(m).map((e) => e.nom).join(', ')})`).join(' ; ')}.`
+    : `Tu dépends de ${managerDe(a).nom}, ${managerDe(a).poste}.${MANAGERS.includes(a) ? ` Tu manages : ${equipesDe(a).map((e) => e.nom).join(', ')}.` : ''}`}
 
 ## Tes skills
 Ta spécialité :
@@ -374,7 +382,7 @@ function etatMission(m) {
   if (!ts.length) return m.synthese ? 'terminée' : 'en cours';
   return ts.every((t) => t.etat === 'terminée') ? 'terminée' : ts.some((t) => t.etat === 'terminée') ? 'en partie' : 'échec';
 }
-// Quand toutes les tâches d'une mission sont finies, la cheffe de projet répond au besoin initial.
+// Quand toutes les tâches d'une mission sont finies, la cheffe des managers répond au besoin initial.
 async function finirMission(id) {
   const m = missions.find((x) => x.id === id); if (!m || m.synthese || m.syntheseEnCours) return;
   const ts = tachesDe(m); if (!ts.length || ts.some((t) => t.etat === 'en jeu' || t.etat === 'en attente')) return;
@@ -405,7 +413,7 @@ Les puces qui restent, ou « Rien ».`;
 }
 const vueMission = (m) => ({
   id: m.id, objectif: m.objectif, source: m.source, creee: m.creee, fin: m.fin, message: m.message, analyse: m.analyse, equipes: m.equipes,
-  synthese: m.synthese ?? '', etat: etatMission(m),
+  briefs: m.briefs ?? [], synthese: m.synthese ?? '', etat: etatMission(m),
   cout: tachesDe(m).reduce((n, t) => n + (t.cout ?? 0), m.cout ?? 0),
   taches: tachesDe(m).map((t) => ({ ...vueTache(t), resume: resumeDe(t.resultat), liens: liensDe(t.resultat), fichiers: t.fichiers ?? [], responsable: t.responsable })),
 });
@@ -425,7 +433,7 @@ function creerTache(agent, consigne, groupe, objectif, source = 'direct', respon
   verifierPlafond();
   // groupe : les tâches lancées ensemble ; leurs agents travaillent en cercle sur le terrain.
   const t = { id: randomUUID(), agent, consigne: consigne.trim(), etat: 'en attente', creee: new Date().toISOString(), groupe: groupe ?? randomUUID() };
-  if (responsable && agents.has(responsable)) t.responsable = responsable;
+  t.responsable = agents.has(responsable) ? responsable : managerDe(agents.get(agent))?.id;
   creerMission(t.groupe, typeof objectif === 'string' && objectif.trim() ? objectif.trim() : t.consigne, source);
   taches.push(t); sauver(); demarrerSuivantes();
   return t;
@@ -563,37 +571,79 @@ async function envoyerCompteRendu(r) {
 }
 const vueReunion = (r) => ({ ...r, plafondEchanges: plafondEchanges(), mailPret: Boolean(reglageMail()), sujetMail: r.compteRendu ? sujetMail(r) : undefined });
 
-// ---------- Répartition : la cheffe de projet analyse le besoin et l'affecte aux équipes concernées ----------
+// ---------- Répartition en deux temps : Asmaa briefe les managers, chaque manager distribue à ses équipes ----------
 const SPORTS = ['foot', 'basket', 'hand', 'volley'];
-const responsables = () => EQUIPE.agents.filter((a) => a.departement === 'management').map((a) => `${a.id} (${a.poste})`).join(', ');
+const lireObjet = (texte) => { try { return JSON.parse(texte.slice(texte.indexOf('{'), texte.lastIndexOf('}') + 1)); } catch { return null; } };
+const repartitions = new Set(); // répartitions en cours : { managers: ids qui préparent leurs tâches }
 async function planifier(objectif) {
   if (typeof objectif !== 'string' || !objectif.trim() || objectif.length > 4000) throw new Error('Demande vide ou trop longue');
   verifierPlafond();
-  const a = REPARTITEUR;
-  const prompt = `Tu es ${a.nom}, ${a.poste} de la startup Pick'Up (application iOS, Android et web pour trouver des partenaires et des terrains de sport). Aba, le fondateur, te parle. Fais ton travail de cheffe de projet :
+  const suivi = { managers: [] }; repartitions.add(suivi);
+  try { return await repartirParManagers(objectif.trim(), suivi); } finally { repartitions.delete(suivi); }
+}
+async function repartirParManagers(objectif, suivi) {
+  const a = REPARTITEUR, maxi = CONFIG.tachesParMissionMax ?? 6;
+  const prompt = `Tu es ${a.nom}, ${a.poste} de la startup Pick'Up (application iOS, Android et web pour trouver des partenaires et des terrains de sport). Tu es le point d'entrée du QG : Aba, le fondateur, te parle, et tu répartis son besoin entre les managers. Eux le découpent ensuite pour leurs équipes.
 1. Analyse son besoin et reformule-le en une phrase.
-2. Choisis seulement les équipes concernées. Pour chacune, désigne le responsable qui en répond (un manager : ${responsables()}).
-3. Découpe le besoin en sous-tâches concrètes et confie chacune au membre le plus compétent (selon son poste et ses skills). Une demande simple peut tenir en une seule tâche. Au plus ${CONFIG.tachesParMissionMax ?? 6} tâches.
-4. Chaque consigne se suffit à elle-même : contexte, dépôt concerné, ce qu'il faut faire, le rendu attendu.
-5. Pour une nouvelle fonctionnalité, demande au développeur concerné de passer par Spec Kit (/speckit-specify, /speckit-plan, /speckit-tasks) avant de coder ; le code (/speckit-implement) peut être une tâche suivante.
-Si Aba pose seulement une question à laquelle tu peux répondre sans travail, réponds dans "message" et ne crée aucune tâche.
+2. Choisis seulement les managers concernés (un seul suffit souvent).
+3. Écris à chacun un brief qui se suffit à lui-même : contexte, ce que ses équipes doivent livrer, limites avec le travail des autres managers. Ne désigne pas les exécutants : c'est le travail du manager.
+Si Aba pose seulement une question à laquelle tu peux répondre sans travail, réponds dans "message" et laisse "briefs" vide.
 
-L'équipe (id | prénom, poste, équipe : mission) :
-${EQUIPE.agents.map((x) => `${presentation(x)} Skills : ${(x.skills ?? []).join(', ')}.`).join('\n')}
+Tes managers et leurs équipes :
+${MANAGERS.map((m) => `- ${m.id} | ${m.nom}, ${m.poste}. Équipes : ${equipesDe(m).map((d) => `${d.nom} (${d.role})`).join(' ; ')}. ${m.mission}`).join('\n')}
 
-Demande d'Aba : ${objectif.trim()}
+Demande d'Aba : ${objectif}
 
 Réponds UNIQUEMENT avec un objet JSON, sans texte autour :
-{"message": "<2 phrases pour Aba>", "analyse": "<le besoin en une phrase>", "equipes": [{"departement": "<id d'équipe>", "responsable": "<id>"}], "taches": [{"agent": "<id>", "consigne": "<consigne>", "responsable": "<id>"}]}`;
+{"message": "<2 phrases pour Aba>", "analyse": "<le besoin en une phrase>", "briefs": [{"manager": "<id>", "brief": "<brief>"}]}`;
   const r = await attendreClaude(argumentsSansOutils(CONFIG.plafondDiscussionUSD ?? 0.25), preparerAgent(a), prompt);
   if (r.erreur) throw new Error(r.texte || `Pas de réponse de Claude Code (code ${r.code}). ${r.stderr.slice(-500)}`);
-  let plan;
-  try { plan = JSON.parse(r.texte.slice(r.texte.indexOf('{'), r.texte.lastIndexOf('}') + 1)); } catch { throw new Error(`${a.nom} n'a pas rendu un plan lisible : ${r.texte.slice(0, 400)}`); }
-  const taches = (Array.isArray(plan.taches) ? plan.taches : []).filter((t) => agents.has(t?.agent) && typeof t.consigne === 'string' && t.consigne.trim())
-    .map((t) => ({ agent: t.agent, consigne: t.consigne.trim().slice(0, 8000), responsable: agents.has(t.responsable) ? t.responsable : undefined }));
-  const equipes = (Array.isArray(plan.equipes) ? plan.equipes : []).filter((e) => DEPTS.some((d) => d.id === e?.departement))
-    .map((e) => ({ departement: e.departement, responsable: agents.has(e.responsable) ? e.responsable : undefined }));
-  return { message: String(plan.message ?? '').slice(0, 2000), analyse: String(plan.analyse ?? '').slice(0, 1000), equipes, taches, cout: r.cout };
+  const plan = lireObjet(r.texte);
+  if (!plan) throw new Error(`${a.nom} n'a pas rendu un plan lisible : ${r.texte.slice(0, 400)}`);
+  const parManager = new Map();
+  for (const b of Array.isArray(plan.briefs) ? plan.briefs : []) {
+    if (typeof b?.brief !== 'string' || !b.brief.trim() || !MANAGERS.some((m) => m.id === b.manager)) continue;
+    parManager.set(b.manager, [parManager.get(b.manager), b.brief.trim()].filter(Boolean).join('\n\n').slice(0, 6000));
+  }
+  const briefs = [...parManager].slice(0, maxi).map(([manager, brief]) => ({ manager, brief }));
+  if (briefs.length) verifierPlafond();
+  suivi.managers = briefs.map((b) => b.manager);
+  const quota = Math.max(1, Math.floor(maxi / Math.max(1, briefs.length))); // les places sont partagées entre les managers
+  const parts = await Promise.all(briefs.map(async (b) => {
+    const part = await distribuer(agents.get(b.manager), b.brief, objectif, quota);
+    suivi.managers = suivi.managers.filter((id) => id !== b.manager);
+    return part;
+  }));
+  const taches = parts.flatMap((p) => p.taches);
+  const equipes = [...new Set(taches.map((t) => agents.get(t.agent).departement))]
+    .map((d) => ({ departement: d, responsable: taches.find((t) => agents.get(t.agent).departement === d).responsable }));
+  return { message: String(plan.message ?? '').slice(0, 2000), analyse: String(plan.analyse ?? '').slice(0, 1000), briefs, equipes, taches,
+    ignorees: parts.reduce((n, p) => n + p.ignorees, 0), cout: r.cout + parts.reduce((n, p) => n + p.cout, 0) };
+}
+// Un manager découpe le brief d'Asmaa pour les membres de ses équipes. S'il ne rend pas de plan lisible, il garde le brief pour lui.
+async function distribuer(manager, brief, objectif, quota) {
+  const membres = [manager, ...EQUIPE.agents.filter((x) => managerDe(x) === manager)];
+  const prompt = `Tu es ${manager.nom}, ${manager.poste} de la startup Pick'Up (application iOS, Android et web pour trouver des partenaires et des terrains de sport). ${REPARTITEUR.nom}, la cheffe des managers, te confie un brief. Répartis-le dans tes équipes :
+1. Découpe-le en sous-tâches concrètes et confie chacune au membre le plus compétent (selon son poste et ses skills). Un brief simple tient en une seule tâche. Au plus ${quota} tâche${quota > 1 ? 's' : ''}. Ne garde une tâche pour toi que si elle relève de ton poste.
+2. Chaque consigne se suffit à elle-même : contexte, dépôt concerné, ce qu'il faut faire, le rendu attendu.
+3. Pour une nouvelle fonctionnalité, demande au développeur concerné de passer par Spec Kit (/speckit-specify, /speckit-plan, /speckit-tasks) avant de coder ; le code (/speckit-implement) peut être une tâche suivante.
+
+Toi et tes équipes (id | prénom, poste, équipe : mission) :
+${membres.map((x) => `${presentation(x)} Skills : ${(x.skills ?? []).join(', ')}.`).join('\n')}
+
+Demande d'origine d'Aba : ${objectif}
+
+Brief de ${REPARTITEUR.nom} : ${brief}
+
+Réponds UNIQUEMENT avec un objet JSON, sans texte autour :
+{"taches": [{"agent": "<id>", "consigne": "<consigne>"}]}`;
+  const r = await attendreClaude(argumentsSansOutils(CONFIG.plafondDiscussionUSD ?? 0.25), preparerAgent(manager), prompt);
+  const plan = r.erreur ? null : lireObjet(r.texte);
+  const taches = (Array.isArray(plan?.taches) ? plan.taches : [])
+    .filter((t) => membres.some((x) => x.id === t?.agent) && typeof t.consigne === 'string' && t.consigne.trim())
+    .map((t) => ({ agent: t.agent, consigne: t.consigne.trim().slice(0, 8000), responsable: manager.id }));
+  if (!taches.length) taches.push({ agent: manager.id, consigne: brief, responsable: manager.id });
+  return { taches: taches.slice(0, quota), ignorees: Math.max(0, taches.length - quota), cout: r.cout };
 }
 
 // ---------- HTTP ----------
@@ -654,7 +704,7 @@ async function api(req, res, url) {
         { tache: t.id, etat: t.etat, groupe: t.groupe ?? t.id, progression: progression(t), action: t.etat === 'en jeu' ? (t.action ?? '') : 'Attend son tour', consigne: court(t.consigne, 80) }])),
       termineesRecentes: taches.filter((t) => t.fin && Date.now() - Date.parse(t.fin) < 15000).map((t) => ({ agent: t.agent, etat: t.etat })),
       reunion: reunion ? { id: reunion.id, participants: reunion.participants, etat: reunion.etat, occupe: reunion.occupe, messages: reunion.fil?.length ?? 0 } : null,
-      repartiteur: REPARTITEUR.id,
+      repartiteur: REPARTITEUR.id, managersEnPlan: [...repartitions].flatMap((x) => x.managers),
     });
   }
   if (m === 'GET' && p === '/api/equipe') {
@@ -703,15 +753,15 @@ ${fil ? `Conversation jusqu'ici :\n${fil}\n\n` : ''}Aba : ${message.trim()}`;
     const plan = await planifier(objectif);
     return repondre(res, 200, { message: plan.message, taches: plan.taches, cout: plan.cout, de: REPARTITEUR.id });
   }
-  if (m === 'POST' && p === '/api/demande') { // tout automatique : Asmaa analyse, découpe, affecte et lance
+  if (m === 'POST' && p === '/api/demande') { // tout automatique : Asmaa briefe les managers, qui affectent à leurs équipes, et ça part
     const { texte } = await lireCorps(req);
     const plan = await planifier(texte);
     const id = randomUUID(), maxi = CONFIG.tachesParMissionMax ?? 6;
-    const mission = creerMission(id, texte.trim(), 'qg', { message: plan.message, analyse: plan.analyse, equipes: plan.equipes, cout: plan.cout });
+    const mission = creerMission(id, texte.trim(), 'qg', { message: plan.message, analyse: plan.analyse, briefs: plan.briefs, equipes: plan.equipes, cout: plan.cout });
     const lancees = [];
     for (const t of plan.taches.slice(0, maxi)) lancees.push(vueTache(creerTache(t.agent, t.consigne, id, texte, 'qg', t.responsable)));
     if (!lancees.length) { mission.synthese = plan.message; mission.fin = new Date().toISOString(); sauver(); }
-    return repondre(res, 201, { mission: vueMission(mission), message: plan.message, taches: lancees, ignorees: Math.max(0, plan.taches.length - maxi), de: REPARTITEUR.id });
+    return repondre(res, 201, { mission: vueMission(mission), message: plan.message, taches: lancees, ignorees: plan.ignorees + Math.max(0, plan.taches.length - maxi), de: REPARTITEUR.id });
   }
   const ms = p.match(/^\/api\/missions\/([\w-]{1,40})\/synthese$/);
   if (m === 'POST' && ms) { // refaire la synthèse d'une mission
