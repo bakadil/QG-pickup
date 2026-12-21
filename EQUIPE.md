@@ -102,4 +102,4 @@ _Utilisateurs, FAQ, retours terrain_ · Manager : Sarah
 
 Le point d'entrée : **Asmaa**, cheffe des managers. Elle répartit chaque demande entre les managers, qui la descendent à leurs équipes.
 
-Profils d'accès : `lecture` (lit les dépôts et le web), `lecture-stricte` (lit, sans accès au web), `audit` (lit, lit git et lance pnpm audit), `qa` (lance les tests, les carnets et `pnpm infra:up` dans les dépôts, sans les modifier), `code` (modifie le code dans ses copies de travail créées par le QG, branche `qg/<id>/<dépôt>`, commit sans push). Aucun profil ne peut pousser, effacer ni lire un `.env`.
+Profils d'accès : `lecture` (lit les dépôts et le web), `lecture-stricte` (lit, sans accès au web), `audit` (lit, lit git et lance pnpm audit), `qa` (lance les tests, les carnets et `pnpm infra:up` dans les dépôts, sans les modifier), `code` (modifie le code dans ses copies de travail créées par le QG, branche `qg/<id>/<dépôt>`, commit, push de cette seule branche et ouverture de PR). Aucun profil ne peut fusionner, effacer ni lire un `.env`.

@@ -49,11 +49,12 @@ Spec Kit (GitHub) : les profils « code » s'en servent (9 skills `speckit-*` : 
 - `--setting-sources project` : tes réglages personnels de Claude Code ne s'appliquent pas aux agents.
 - Plafonds (dans `config.json`) : 2 $ par tâche, 0,25 $ par discussion ou réplique de réunion, 1,5 $ d'échanges par réunion (`plafondEchangesReunionUSD`), 1 $ pour son compte rendu, 10 $ par jour, 4 tâches en même temps, modèle Sonnet.
 - Tous les agents lisent les 4 dépôts et Git (`git status`, `log`, `diff`, `show`, `branch`, `fetch origin`). Tous sauf `lecture-stricte` lisent aussi GitHub avec `gh` (PR, tickets, CI), avec la connexion `gh` de ton PC.
-- Aucun agent ne peut lancer `git push`, `git reset`, `rm`, `docker`, `curl` ni `npx`, ni lire un fichier `.env`.
+- Les profils `code` poussent seulement leur propre branche `qg/<id>/<dépôt>` et peuvent ouvrir une PR ; aucun agent ne peut fusionner. Les autres profils ne poussent rien.
+- Aucun agent ne peut lancer `git reset`, `rm`, `docker`, `curl` ni `npx`, ni lire un fichier `.env`.
 - Aucun connecteur par défaut (`--strict-mcp-config`). Pour en ouvrir un : `config.json` → `connecteurs`, l'id de l'agent et la liste **exacte** des outils, en lecture ou en brouillon seulement (par exemple `"yasmine": ["mcp__gmail__create_draft"]`). Jamais d'outil d'envoi ni de suppression.
 - `config.json`, `donnees/` et `agents/` sont exclus de Git. Aucun secret dans le dépôt.
 
-Les agents techniques (profil `code`) ont chacun leurs copies de travail, créées par le QG à leur première tâche : `agents/<id>/travail/<dépôt>`, sur une branche `qg/<id>/<dépôt>`. Ils y modifient et commitent ; c'est toi qui relis, pousses et ouvres la PR. Les testeurs (profil `qa`) lancent les tests et les carnets directement dans tes dépôts sans les modifier, et peuvent démarrer l'infra locale avec `pnpm infra:up` (réglage `testeursInfraUp` dans `config.json`). `infra:down`, `docker compose down -v`, `api:seed:reset`, `git push` et la lecture des `.env` restent interdits à tous.
+Les agents techniques (profil `code`) ont chacun leurs copies de travail, créées par le QG à leur première tâche : `agents/<id>/travail/<dépôt>`, sur une branche `qg/<id>/<dépôt>`. Ils y modifient et commitent ; ils poussent cette branche et proposent une PR ; c'est toi qui relis et fusionnes. Les testeurs (profil `qa`) lancent les tests et les carnets directement dans tes dépôts sans les modifier, et peuvent démarrer l'infra locale avec `pnpm infra:up` (réglage `testeursInfraUp` dans `config.json`). `infra:down`, `docker compose down -v`, `api:seed:reset` et la lecture des `.env` restent interdits à tous.
 
 Un agent lancé par le QG n'a personne pour approuver une commande : tout ce qui n'est pas dans la liste de son profil est refusé. C'est pourquoi ils lancent une commande à la fois (d'abord `cd <dépôt>`, puis la commande). Si un accès manque, ils le disent dans leur rendu : ajoute la commande exacte dans `equipe.json` → `profils`.
 

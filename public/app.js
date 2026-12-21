@@ -618,7 +618,7 @@ function ouvrirAgent(id) {
   $('pNom').replaceChildren(...nomCoeur(a)); $('pPoste').textContent = a.poste; $('pMission').textContent = a.mission;
   $('pSkills').replaceChildren(...a.skills.map((s) => el('span', { class: 'puce' }, s)));
   $('pOutils').textContent = `Profil « ${a.profil.id} » : ${a.profil.description} Outils autorisés : ${a.profil.autorises.join(', ')}. Interdits : ${a.profil.interdits.join(', ')}. Dépôts lus : ${a.depots.map((d) => d.id + (d.branche ? '' : ' (chemin à renseigner dans config.json)')).join(', ') || 'aucun'}. Connecteurs : ${a.connecteurs.length ? a.connecteurs.join(', ') : 'aucun'}.`;
-  $('nTache').textContent = estCheffe(a.id) ? `${a.nom} ne garde pas la tâche : elle la répartit entre les managers, qui la confient à leurs équipes.` : `Claude Code travaille seul dans agents/${a.id}/, avec ses outils, ses skills et un plafond de ${etat.plafondTache ?? 2} $. Rien n'est poussé ni envoyé.`;
+  $('nTache').textContent = estCheffe(a.id) ? `${a.nom} ne garde pas la tâche : elle la répartit entre les managers, qui la confient à leurs équipes.` : `Claude Code travaille seul dans agents/${a.id}/, avec ses outils, ses skills et un plafond de ${etat.plafondTache ?? 2} $. Il ne fusionne et n'envoie rien.`;
   majEnCours(); afficherFil(); chargerTaches(); onglets([['oDiscuter', 'vDiscuter'], ['oTache', 'vTache']], 'oDiscuter');
 }
 function majEnCours() {

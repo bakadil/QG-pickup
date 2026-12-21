@@ -85,7 +85,7 @@ function preparerAgent(a) {
 
 Tu es ${a.nom}, ${a.poste} chez Pick'Up, équipe ${d?.nom ?? a.departement} (${d?.role ?? ''}).
 Pick'Up est une startup qui développe une application iOS, Android et web pour trouver des partenaires et des terrains de sport.
-Aba est le fondateur et porteur du projet : c'est lui qui valide, pousse, fusionne et envoie.
+Aba est le fondateur et porteur du projet : c'est lui qui valide, fusionne et envoie.
 
 ## Ta mission
 ${a.mission}
@@ -103,7 +103,7 @@ Tous les autres skills du QG sont aussi dans ./.claude/skills/. Utilise-les quan
 - Réponds en français, ton direct, vocabulaire de vestiaire.
 - Avant une tâche sur le code ou le produit, lis CLAUDE.md et docs/journal-des-decisions.md du dépôt (une décision récente remplace les autres documents). L'organigramme du QG est dans ../../EQUIPE.md.
 - Tu n'écris que dans ton dossier.${a.profil === 'code' ? ` Le code se modifie uniquement dans tes copies de travail ./travail/<dépôt> (branche qg/${a.id}/<dépôt>, créées par le QG), jamais sur main, staging ni une branche de version.` : ''}${a.profil === 'qa' ? ' Tu testes dans les dépôts d\'origine sans les modifier : tu lances les tests et les carnets, tu lis les résultats, tu écris ton rapport dans ./rendus/.' : ''}
-- Interdits : git push, réécrire l'historique, supprimer en masse, envoyer un e-mail ou un message, lire un fichier .env, écrire un secret.
+- Interdits : ${a.profil === 'code' ? 'pousser une autre branche que la tienne, fusionner une PR' : 'git push'}, réécrire l'historique, supprimer en masse, envoyer un e-mail ou un message, lire un fichier .env, écrire un secret.
 - Une règle métier non tranchée : propose une hypothèse (format H-xx), ne l'invente pas en silence.
 - Termine chaque tâche par un rendu ./rendus/AAAA-MM-JJ-sujet.md : fait, reste à faire, décisions pour Aba.
 
@@ -117,6 +117,10 @@ ${(a.depots ?? []).map((d) => `- ${d} : ${CONFIG.depots?.[d] && fs.existsSync(CO
 - Pour chercher des fichiers, utilise Glob et Grep avec un chemin précis (pas tout le dépôt, évite node_modules), pas find ni ls -R.
 - Si un accès te manque, dis-le dans ton rendu (quelle commande, pourquoi) au lieu de tourner en rond.
 ${a.profil === 'code' ? `
+## Pousser et proposer une PR
+- Seule forme acceptée, depuis ta copie de travail : \`git push -u origin qg/${a.id}/<dépôt>\`, sans rien d'autre.
+- Puis \`gh pr create --base staging --title "…" --body "…"\` (--base main si le dépôt n'a pas de branche staging). Aba relit et fusionne.
+
 ## Spec Kit (nouvelle fonctionnalité)
 Pour une nouvelle fonctionnalité, passe par Spec Kit dans ta copie de travail, avant de coder : /speckit-specify (la spec, dans specs/), puis /speckit-plan, /speckit-tasks, et seulement ensuite /speckit-implement. /speckit-clarify et /speckit-analyze au besoin.
 - Lance \`cd ./travail/<dépôt>\` seul d'abord : les scripts \`.specify/scripts/bash/…\` se lancent depuis la racine du dépôt.
@@ -186,6 +190,8 @@ function argumentsTache(a) {
   // « ./ » suit le dossier courant après un cd : on fixe la règle sur le dossier de l'agent.
   const sonDossier = path.join(AGENTS_DIR, a.id).replaceAll('\\', '/').replace(/^([A-Za-z]):/, (_, l) => `/${l.toLowerCase()}`);
   const autorises = profil.autorises.map((x) => (x === 'Edit(./**)' ? `Edit(/${sonDossier}/**)` : x));
+  // Décision d'Aba (21/12) : un développeur pousse sa propre branche, en forme exacte (sans joker : pas de « branche:main »). Aba fusionne.
+  if (a.profil === 'code') for (const d of a.depots ?? []) autorises.push(`Bash(git push -u origin qg/${a.id}/${d})`);
   // Décision d'Aba (19/12) : les testeurs peuvent démarrer l'infra locale (jamais l'arrêter ni l'effacer).
   if (a.profil === 'qa' && CONFIG.testeursInfraUp !== false) autorises.push('Bash(pnpm infra:up)');
   const args = [...BASE(), '--max-budget-usd', String(CONFIG.plafondTacheUSD ?? 2), '--tools', [...profil.outils, ...(connecteurs.length ? ['ToolSearch'] : [])].join(','),

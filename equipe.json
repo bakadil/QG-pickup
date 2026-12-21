@@ -190,7 +190,7 @@
       ]
     },
     "code": {
-      "description": "Travaille dans ses copies de travail (agents/<id>/travail/<dépôt>, branche qg/<id>/<dépôt>), lance les tests, commit sans push.",
+      "description": "Travaille dans ses copies de travail (agents/<id>/travail/<dépôt>, branche qg/<id>/<dépôt>), lance les tests, commit, pousse sa branche et propose une PR, sans jamais fusionner.",
       "outils": [
         "Read",
         "Grep",
@@ -244,11 +244,11 @@
         "Bash(gh issue list*)",
         "Bash(gh issue view*)",
         "Bash(gh run list*)",
-        "Bash(gh run view*)"
+        "Bash(gh run view*)",
+        "Bash(gh pr create *)"
       ],
       "interdits": [
         "Read(**/.env*)",
-        "Bash(git push*)",
         "Bash(git reset*)",
         "Bash(git rebase*)",
         "Bash(git clean*)",
@@ -265,7 +265,12 @@
         "Bash(curl *)",
         "Bash(npx *)",
         "Bash(pnpm dlx*)",
-        "Bash(git *--output*)"
+        "Bash(git *--output*)",
+        "Bash(git push*--force*)",
+        "Bash(git push* -f*)",
+        "Bash(gh pr merge*)",
+        "Bash(gh pr create*--body-file*)",
+        "Bash(gh pr create* -F*)"
       ]
     },
     "qa": {
@@ -649,7 +654,7 @@
         "differential-review",
         "verification-before-completion"
       ],
-      "mission": "Reporte packages/shared dans les trois dépôts extraits, prépare les PR feature → staging → main (sans pousser), vérifie que tout compile et passe les tests avant intégration."
+      "mission": "Reporte packages/shared dans les trois dépôts extraits, prépare les PR feature → staging → main (sans fusionner), vérifie que tout compile et passe les tests avant intégration."
     },
     {
       "id": "salma",
