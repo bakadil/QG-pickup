@@ -1,13 +1,19 @@
 # L'équipe de Pick'Up
 
-Une vraie boîte tech web et mobile : 26 agents dans 12 équipes. Chacun a accès à tous les skills et aux 4 dépôts ; la colonne Skills donne sa spécialité. Le fichier qui fait foi pour le serveur est `equipe.json`.
+Une vraie boîte tech web et mobile : 26 agents dans 13 équipes. Chacun a accès à tous les skills et aux 4 dépôts ; la colonne Skills donne sa spécialité. Le fichier qui fait foi pour le serveur est `equipe.json`.
+
+## Direction
+_Le bureau d'Asmaa, point d'entrée du QG_
+
+| Agent | Poste | Accès | Skills |
+|---|---|---|---|
+| Asmaa | Cheffe des managers | lecture | launch, verification-before-completion |
 
 ## Management
 _Pilotage, tech leads et managers des équipes_
 
 | Agent | Poste | Accès | Skills |
 |---|---|---|---|
-| Asmaa | Cheffe des managers | lecture | launch, verification-before-completion |
 | Yanis | Tech lead (CTO) | code | expo-overview, differential-review, supabase-postgres-best-practices |
 | Karim | Product owner | lecture | product-marketing, customer-research, onboarding |
 | Sarah | Responsable marketing et communication | lecture | marketing-plan, launch, product-marketing |

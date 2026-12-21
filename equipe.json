@@ -351,6 +351,13 @@
   },
   "departements": [
     {
+      "id": "direction",
+      "nom": "Direction",
+      "role": "Le bureau d'Asmaa, point d'entrée du QG",
+      "couleur": "#FF4F9A",
+      "manager": "ines"
+    },
+    {
       "id": "management",
       "nom": "Management",
       "role": "Pilotage, tech leads et managers des équipes",
@@ -441,7 +448,7 @@
       "nom": "Asmaa",
       "voix": "f",
       "poste": "Cheffe des managers",
-      "departement": "management",
+      "departement": "direction",
       "profil": "lecture",
       "depots": [
         "monorepo",

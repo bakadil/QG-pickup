@@ -136,7 +136,7 @@ export function poserLogo(scene, doux, hauteur = 47) {
 }
 
 // ---------- Espaces verts et circuits ----------
-export const R_SENTIER = 66;
+export const R_SENTIER = 70;
 // La piste autour du terrain : un rectangle aux coins ronds, parcouru au petit trot.
 function contourPiste(l, p, r) {
   const s = new THREE.Shape(); s.moveTo(-l + r, -p); s.lineTo(l - r, -p); s.absarc(l - r, -p + r, r, -Math.PI / 2, 0); s.lineTo(l, p - r); s.absarc(l - r, p - r, r, 0, Math.PI / 2);
@@ -159,8 +159,8 @@ function semer(scene, geo, couleur, places, o = {}) {
   places.forEach((p, i) => { d.position.set(p.x, p.y, p.z); d.rotation.set(0, p.a ?? 0, 0); d.scale.set(p.s ?? 1, (p.s ?? 1) * (p.h ?? 1), p.s ?? 1); d.updateMatrix(); m.setMatrixAt(i, d.matrix); if (p.c) m.setColorAt(i, new THREE.Color(p.c)); });
   m.castShadow = m.receiveShadow = true; scene.add(m); return m;
 }
-// n : nombre de bâtiments. Les allées passent entre eux ; les bancs, au bord du sentier, regardent la mer.
-export function planter(scene, n, { rRoute, obstacles }) {
+// n : nombre de bâtiments ; large : le rang du plus grand (pas de buissons contre ses murs). Les allées passent entre eux ; les bancs, au bord du sentier, regardent la mer.
+export function planter(scene, n, { rRoute, obstacles, large = -1 }) {
   const secteur = TAU / n, entre = (i) => (i + 0.5) * secteur, h = (a, b) => a + Math.random() * (b - a);
   // Le sentier derrière les bâtiments, les allées qui y mènent, celles qui vont au terrain, et la piste.
   aPlat(scene, new THREE.RingGeometry(R_SENTIER - 1.1, R_SENTIER + 1.1, 128), 0xb79a6b, 1);
@@ -183,11 +183,11 @@ export function planter(scene, n, { rRoute, obstacles }) {
   for (let i = 0; i < n; i++) {
     const m = entre(i), b = i * secteur;
     // au bord de la mer et derrière les panneaux
-    for (const da of [-0.36, -0.2, 0.2, 0.36]) if (Math.random() < 0.85) arbre(b + da * secteur + h(-0.012, 0.012), h(69.8, 71));
-    for (const da of [-0.32, 0.32]) arbre(b + da * secteur, h(62.4, 63.4), h(0.8, 1.05));
+    for (const da of [-0.36, -0.2, 0.2, 0.36]) if (Math.random() < 0.85) arbre(b + da * secteur + h(-0.012, 0.012), h(73.8, 75));
+    for (const da of [-0.32, 0.32]) arbre(b + da * secteur, h(66.4, 67.4), h(0.8, 1.05));
     lampadaire(m + 0.03, R_SENTIER - 1.8); lampadaire(m - 0.045, rRoute + 3.9);
-    massif(b + secteur * 0.13, 63, teintes[i % 4]);
-    for (const da of [-0.05, 0.05]) buisson(m + da, h(55, 57));
+    massif(b + secteur * 0.13, 67, teintes[i % 4]);
+    for (const da of [-0.05, 0.05]) if (large !== (da < 0 ? i : (i + 1) % n)) buisson(m + da, h(59, 61));
     // entre la piste et la route, en laissant libres les allées des portes et le tableau d'affichage
     if (Math.abs(Math.PI - m) < 0.2) { massif(m - 0.12, 37.5, teintes[1]); massif(m + 0.12, 37.5, teintes[2]); continue; }
     if (etangs.includes(i)) { bassin(scene, polaire(m, 35.6), rects); massif(m + 0.12, 38.6, teintes[0]); massif(m - 0.12, 38.6, teintes[1]); continue; }
@@ -235,6 +235,34 @@ function panneauBulle(g, y, couleur, dessiner, x = 0, z = 0) { // une bulle de d
 const flotte = (o, y, v = 1.2, a = 0.18) => animations.push((t) => { o.position.y = y + Math.sin(t * v + o.id) * a; });
 
 const UNIVERS = {
+  direction: { // le bureau d'Asmaa : tout est à l'intérieur, le bâtiment prend la largeur
+    devise: 'Tout passe par Asmaa', echelle: 1.3,
+    dessin(k, c) { // un cœur au centre, d'où partent les demandes vers les trois managers
+      decale(k, 512, 150, 2.1, () => plein(k, COEUR, c));
+      for (const [x, y, t] of [[190, 300, '#FF6A2B'], [512, 338, '#F2C94C'], [834, 300, '#D5F03C']]) rond(k, x, y, 40, t);
+      k.setLineDash([22, 18]); trait(k, 'M400 190 C320 210 250 230 222 262', CRAIE, 10); trait(k, 'M512 238 V284', CRAIE, 10); trait(k, 'M624 190 C704 210 774 230 802 262', CRAIE, 10); k.setLineDash([]);
+      for (const x of [190, 834]) trait(k, `M${x - 90} 90 H${x + 90} M${x - 60} 130 H${x + 60}`, '#857864', 14);
+    },
+    dedans(g, w, d, c, rects) {
+      const rose = mat(new THREE.Color(c).getHex()), clair = mat(0xffb3d1), bois = mat(0x7a5a3c), or = mat(0xf2c94c, { metalness: 0.6, roughness: 0.3 }), y = 0.28;
+      const tapis = cyl(g, 3.1, 3.1, 0.04, clair, 0, y, 2.6, 48); tapis.castShadow = false; const coeur = extrude(g, coeur3d(), 0.03, rose, 0, y + 0.05, 2.5); coeur.rotation.x = -Math.PI / 2; coeur.scale.setScalar(1.5); coeur.castShadow = false;
+      // son fauteuil, à haut dossier
+      const f = new THREE.Group(); f.position.set(0, y, -4.35); g.add(f); cyl(f, 0.5, 0.55, 0.12, or); cyl(f, 0.09, 0.09, 0.4, or, 0, 0.1, 0); pave(f, 1.2, 0.2, 0.9, rose, 0, 0.5, 0); pave(f, 1.2, 1.7, 0.2, rose, 0, 0.6, -0.45); for (const s of [-1, 1]) pave(f, 0.15, 0.4, 0.8, clair, s * 0.6, 0.6, 0); rects.push([-0.68, 0.68, -4.9, -3.95]);
+      // le coin salon, pour recevoir ses managers
+      for (const [x, r] of [[-8.9, Math.PI / 2], [-5.1, -Math.PI / 2]]) { const s = new THREE.Group(); s.position.set(x, y, 1.6); s.rotation.y = r; g.add(s); pave(s, 3.6, 0.5, 1.2, rose); pave(s, 3.6, 0.7, 0.3, rose, 0, 0.5, -0.45); for (const k of [-0.85, 0.85]) pave(s, 1.5, 0.16, 0.8, clair, k, 0.5, 0.12); rects.push([x - 0.7, x + 0.7, -0.2, 3.4]); }
+      cyl(g, 0.75, 0.75, 0.1, blanc(), -7, y + 0.45, 1.6, 32); cyl(g, 0.12, 0.3, 0.45, or, -7, y, 1.6); for (const k of [-0.3, 0.3]) cyl(g, 0.1, 0.08, 0.16, rose, -7 + k, y + 0.55, 1.6); rects.push([-7.7, -6.3, 0.9, 2.3]);
+      // le tableau des trois managers et la bibliothèque
+      const tableau = toile(768, 420, (k) => { k.fillStyle = FOND; k.fillRect(0, 0, 768, 420); mot(k, 'QUI FAIT QUOI', 384, 58, 64, c); for (const [i, [nom, t]] of [['YANIS', '#FF6A2B'], ['KARIM', '#F2C94C'], ['SARAH', '#D5F03C']].entries()) { const x = 140 + i * 244; cadre(k, x - 100, 120, 200, 70, 12, t); mot(k, nom, x, 157, 50, FOND); for (let j = 0; j < 3; j++) cadre(k, x - 84, 222 + j * 58, 168 - ((i + j) % 3) * 34, 26, 8, j === i ? CRAIE : '#857864'); } });
+      const t = new THREE.Group(); t.position.set(7.6, y, -5.1); t.rotation.y = -0.35; g.add(t); pave(t, 4.2, 2.4, 0.12, or, 0, 0.6, -0.08); ecran(t, 4, 2.2, tableau, 0, 1.8, 0); for (const s of [-1.7, 1.7]) pave(t, 0.12, 0.7, 0.12, or, s, 0, -0.08);
+      pave(g, 4.2, 2.7, 0.7, bois, -7.6, y, -5.8); rects.push([-9.7, -5.5, -6.2, -5.4]); for (let e = 0; e < 3; e++) for (let i = 0; i < 12; i++) if ((i + e * 5) % 7) pave(g, 0.2, 0.5 + ((i * 7 + e) % 3) * 0.07, 0.3, [rose, clair, blanc(), or, mat(0x9db4e6)][(i + e) % 5], -9.35 + i * 0.32, y + 0.2 + e * 0.85, -5.4);
+      // des plantes, et deux cœurs lumineux qui battent de chaque côté de l'entrée
+      for (const [x, z] of [[9.8, 5.2], [-9.8, 5.2], [9.8, 0.4]]) { cyl(g, 0.42, 0.3, 0.7, blanc(), x, y, z); for (let i = 0; i < 6; i++) { const b = boule(g, 0.34, mat(i % 2 ? 0x5b9441 : 0x3f7a3a), x + Math.sin(i * 1.05) * 0.32, y + 1 + (i % 3) * 0.32, z + Math.cos(i * 1.05) * 0.32); b.scale.y = 1.35; } rects.push([x - 0.45, x + 0.45, z - 0.45, z + 0.45]); }
+      for (const s of [-1, 1]) {
+        cyl(g, 0.1, 0.12, 2.6, or, s * 2.3, 0, d / 2 - 0.25); const o = extrude(g, coeur3d(), 0.3, lumineux(new THREE.Color(c).getHex(), 0.9), s * 2.3, 3.1, d / 2 - 0.4);
+        animations.push((t) => { const b = Math.max(0, Math.sin(t * 3)) ** 6; o.scale.setScalar(0.55 + b * 0.09); });
+      }
+    },
+  },
   management: {
     devise: 'On fixe le cap',
     dessin(k, c) { // le tableau tactique du coach
@@ -439,6 +467,7 @@ export function habiller(id, g, w, d, couleur, rects) {
   // Devant, le grand panneau sur pieds, derrière l'équipe. Il s'efface quand on regarde depuis la mer, pour laisser voir les bureaux.
   const face = new THREE.MeshStandardMaterial({ map: t, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 0.45, roughness: 0.9, transparent: true }), bord = new THREE.MeshStandardMaterial({ color: couleur, roughness: 0.8, transparent: true });
   const p = new THREE.Group(); p.position.set(0, 0, -d / 2 - 1.1); g.add(p);
+  p.scale.setScalar(u.echelle ?? 1);
   poseMaille(p, new THREE.BoxGeometry(12.4, 6.4, 0.3), bord, 0, 5.4, 0); const f = new THREE.Mesh(new THREE.PlaneGeometry(12, 6), face); f.position.set(0, 5.4, 0.3); p.add(f);
   for (const x of [-4.5, 4.5]) poseMaille(p, new THREE.BoxGeometry(0.35, 2.3, 0.35), bord, x, 1.15, 0);
   // Côté mer, le même dessin sur un plan incliné, qui ne cache rien.
@@ -447,6 +476,7 @@ export function habiller(id, g, w, d, couleur, rects) {
   panneaux.push({ p, mats: [face, bord], v: 1 });
   // Le sol à la couleur de l'équipe, et ses objets de chaque côté.
   const tapis = new THREE.Color(couleur).lerp(new THREE.Color(0x2c251e), 0.62).getHex(); pave(g, w - 1, 0.03, d - 1, mat(tapis, { roughness: 1 }), 0, 0.25, 0).castShadow = false;
+  if (u.dedans) { u.dedans(g, w, d, couleur, rects); return; }
   const cotes = [-1, 1].map((s) => { const o = new THREE.Group(), x = s * (w / 2 + 2.6); o.position.set(x, 0, -1.6); pave(o, 4.6, 0.08, 4.4, mat(0x6b5a45)); g.add(o); rects.push([x - 2.2, x + 2.2, -3.6, 0.6]); return o; });
   u.objets(cotes[0], cotes[1], couleur);
   if (id === 'data') { // le bureau de la data est un grand dossier : la chemise, son onglet et ses feuilles

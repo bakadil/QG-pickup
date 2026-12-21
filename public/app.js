@@ -94,7 +94,7 @@ function majSprite(s, cv, hauteur) {
 }
 
 // Île, mer, sable, route en anneau
-const R_ILE = 72, R_BAT = 54, R_ROUTE = 44;
+const R_ILE = 76, R_BAT = 58, R_ROUTE = 48;
 const mer = new THREE.Mesh(new THREE.CircleGeometry(480, 48), M(C.eau, { roughness: 0.35, metalness: 0.1 }));
 mer.rotation.x = -Math.PI / 2; mer.position.y = -2.2; scene.add(mer);
 const sable = new THREE.Mesh(new THREE.CylinderGeometry(R_ILE + 4, R_ILE + 4, 0.6, 96), M(C.sable)); sable.position.y = -1.2; scene.add(sable);
@@ -240,7 +240,7 @@ const lieux = {}; // id -> { groupe, porteDedans, porteDehors, angle, places: []
 // Les enseignes s'effacent quand on regarde un bâtiment de près depuis l'extérieur, pour voir dedans.
 // De face, elles sont au-dessus du panneau de l'équipe ; vues de la mer, elles redescendent (le panneau s'efface).
 const enseignes = [], posEnseigne = new THREE.Vector3(), HAUT_ENSEIGNE = 10.9, BAS_ENSEIGNE = 4.1;
-function coque(w, d, couleur, titre, sousTitre) {
+function coque(w, d, couleur, titre, sousTitre, { coeur = false, haut = HAUT_ENSEIGNE } = {}) {
   const h = 1.3, t = 0.3, porte = 3.2, g = new THREE.Group();
   g.add(boite(w, 0.25, d, C.surf));
   const murs = [[w, t, 0, -d / 2 + t / 2], [t, d, -w / 2 + t / 2, 0], [t, d, w / 2 - t / 2, 0]];
@@ -250,8 +250,8 @@ function coque(w, d, couleur, titre, sousTitre) {
   for (const [mw, md, x, z] of murs) { g.add(boite(mw, h, md, C.mur, x, 0.25, z)); rects.push([x - mw / 2, x + mw / 2, z - md / 2, z + md / 2]); }
   g.add(boite(w + 0.1, 0.3, 0.5, couleur, 0, h + 0.25, d / 2 - 0.25));
   g.add(boite(porte, 0.03, 1.2, couleur, 0, 0, d / 2 + 0.7));
-  const nom = sprite(texteCanvas([titre.toUpperCase(), ...(sousTitre ? [sousTitre] : [])], { couleur: `#${couleur.toString(16).padStart(6, '0')}` }), sousTitre ? 3.4 : 2.4);
-  nom.position.set(0, HAUT_ENSEIGNE, -d / 2); g.add(nom); enseignes.push(nom);
+  const nom = sprite(texteCanvas([titre.toUpperCase(), ...(sousTitre ? [sousTitre] : [])], { couleur: `#${couleur.toString(16).padStart(6, '0')}`, coeur }), sousTitre ? 3.4 : 2.4);
+  nom.userData.haut = haut; nom.position.set(0, haut, -d / 2); g.add(nom); enseignes.push(nom);
   return { g, rects, h };
 }
 function poser(id, g, rects, i, n, d) {
@@ -280,6 +280,22 @@ function bureauEquipe(dep, membres, i, n) {
   membres.forEach((a, k) => {
     lieu.places.push({ agent: a.id, pos: versMonde(g, postes[k].x, -d / 2 + 2.4), regard: lieu.angle + Math.PI + Math.PI, ecran: postes[k].ecran });
   });
+  return lieu;
+}
+// Le bureau d'Asmaa : à elle seule, bien plus grand que les autres. Elle est derrière une grande table, face à la porte.
+function bureauDirection(dep, chef, i, n) {
+  const couleur = hex(dep.couleur), w = 22, d = 13, zTable = -1.9;
+  const { g, rects } = coque(w, d, couleur, `Bureau d'${chef.nom}`, 'Point d\'entrée du QG', { coeur: true, haut: 13 });
+  // Le plateau sur ses deux caissons, un retour de chaque côté, et deux grands écrans tournés vers elle.
+  g.add(boite(7, 0.16, 1.7, C.craie, 0, 1.05, zTable), boite(6.6, 0.8, 0.12, couleur, 0, 0.25, zTable + 0.7));
+  for (const s of [-1, 1]) g.add(boite(1.1, 0.8, 1.5, couleur, s * 2.8, 0.25, zTable), boite(1.3, 0.16, 2, C.craie, s * 2.85, 1.05, zTable - 1.7), boite(1.1, 0.8, 1.8, couleur, s * 2.85, 0.25, zTable - 1.7));
+  rects.push([-3.5, 3.5, zTable - 0.9, zTable + 0.9], [-3.5, -2.2, zTable - 2.7, zTable], [2.2, 3.5, zTable - 2.7, zTable]);
+  const ecrans = [-1, 1].map((s) => { const e = boite(1.5, 0.85, 0.08, 0x0d0b09, s * 1.55, 1.35, zTable + 0.1, { emissive: couleur, emissiveIntensity: 0.12 }); e.rotation.y = -s * 0.3; g.add(e, boite(0.12, 0.2, 0.12, C.poteau, s * 1.55, 1.2, zTable + 0.1)); return e; });
+  ecrans[1].material = ecrans[0].material; // ils s'allument ensemble quand elle travaille
+  habiller(dep.id, g, w, d, dep.couleur, rects);
+  const lieu = poser(dep.id, g, rects, i, n, d);
+  // Elle contourne sa table pour entrer et sortir.
+  lieu.places.push({ agent: chef.id, pos: versMonde(g, 0, zTable - 1.5), regard: lieu.angle + Math.PI, ecran: ecrans[0], detour: [versMonde(g, 4.6, 1), versMonde(g, 4.6, zTable - 3.4), versMonde(g, 1.45, zTable - 3.4), versMonde(g, 1.45, zTable - 1.5)] });
   return lieu;
 }
 // Le rond central du terrain : réunions debout (stand-up), deux cercles autour du rond.
@@ -406,6 +422,9 @@ function allerA(p, ou, cible, regard, ensuite, versLieu) {
   else if (vers.terrain) chemin.push(de.porteDedans, de.porteDehors, cible); // vers le terrain : tout droit depuis la porte
   else if (de.terrain) chemin.push(vers.porteDehors, vers.porteDedans, cible);
   else chemin.push(de.porteDedans, de.porteDehors, ...arc(de.angle, vers.angle), vers.porteDehors, vers.porteDedans, cible);
+  const detour = p.place?.detour; // une table à contourner, à l'arrivée comme au départ
+  if (detour && ou === 'poste') chemin.splice(-1, 0, ...detour);
+  if (detour && p.g.position.distanceTo(p.place.pos) < 0.5) chemin.unshift(...detour.toReversed());
   p.chemin = chemin.map((v) => v.clone()); p.etat = 'marche'; p.ou = ou; p.lieu = vers; p.regardFinal = regard; p.ensuite = ensuite;
 }
 // Les balades : un tour de piste autour du terrain, ou le sentier derrière les bâtiments avec une halte sur un banc.
@@ -423,6 +442,7 @@ function lieuLibre(pos) {
 }
 function partirEnBalade(p, circuit = Math.random() < 0.5 ? 'piste' : 'sentier') {
   const de = lieuDe(p), chemin = [de.porteDedans, de.porteDehors];
+  if (p.place?.detour && p.g.position.distanceTo(p.place.pos) < 0.5) chemin.unshift(...p.place.detour.toReversed());
   let fin = () => rentrer(p);
   if (circuit === 'piste') {
     const n = PISTE.length, debut = PISTE.reduce((m, v, i) => (v.distanceTo(de.porteDehors) < PISTE[m].distanceTo(de.porteDehors) ? i : m), 0), sens = Math.random() < 0.5 ? 1 : -1;
@@ -540,16 +560,16 @@ function vivre(maintenant) {
 
 // ---------- Construction du campus ----------
 let EQUIPE = null;
-const ORDRE = ['management', 'dev', 'web', 'integration', 'tests', 'infra', 'buvette', 'data', 'audit', 'recherche', 'marketing', 'social', 'support'];
+const ORDRE = ['management', 'direction', 'dev', 'web', 'integration', 'tests', 'infra', 'buvette', 'data', 'audit', 'recherche', 'marketing', 'social', 'support'];
 async function construire() {
   EQUIPE = await appel('/api/equipe');
   const ids = [...ORDRE.filter((x) => x === 'buvette' || EQUIPE.departements.some((d) => d.id === x)),
     ...EQUIPE.departements.map((d) => d.id).filter((x) => !ORDRE.includes(x))];
   rondCentral();
-  nbBatiments = ids.length; ({ bancs } = planter(scene, nbBatiments, { rRoute: R_ROUTE, obstacles }));
+  nbBatiments = ids.length; ({ bancs } = planter(scene, nbBatiments, { rRoute: R_ROUTE, obstacles, large: ids.indexOf('direction') }));
   ids.forEach((id, i) => {
     if (id === 'buvette') buvette(i, ids.length);
-    else { const dep = EQUIPE.departements.find((d) => d.id === id); bureauEquipe(dep, EQUIPE.agents.filter((a) => a.departement === id), i, ids.length); }
+    else { const dep = EQUIPE.departements.find((d) => d.id === id); const membres = EQUIPE.agents.filter((a) => a.departement === id); if (id === 'direction') bureauDirection(dep, membres[0], i, ids.length); else bureauEquipe(dep, membres, i, ids.length); }
   });
   for (const a of EQUIPE.agents) {
     const dep = EQUIPE.departements.find((d) => d.id === a.departement);
@@ -935,7 +955,7 @@ function remplirOrga() {
   // De haut en bas : Asmaa, les managers, puis les équipes avec le nom de leur manager.
   const chef = EQUIPE.agents.find((a) => estCheffe(a.id));
   const sections = [{ d: { nom: 'Point d\'entrée', role: 'Toutes tes demandes passent par elle', couleur: chef.couleur ?? '#F3EDE0' }, membres: [chef] },
-    ...EQUIPE.departements.map((d) => ({ d, membres: EQUIPE.agents.filter((a) => a.departement === d.id && a !== chef) }))];
+    ...EQUIPE.departements.map((d) => ({ d, membres: EQUIPE.agents.filter((a) => a.departement === d.id && a !== chef) })).filter((x) => x.membres.length)];
   $('contenuOrga').replaceChildren(...sections.map(({ d, membres }) => el('section', { class: 'equipeO', style: `--accent:${d.couleur}` },
     el('h3', { style: `color:${d.couleur}` }, d.nom), el('p', { class: 'role' }, `${d.role}${d.manager ? ` · Manager : ${nomDe(d.manager)}` : ''}`),
     ...membres.map((a) => el('div', { class: 'membre' },
@@ -951,8 +971,9 @@ $('bOrga').addEventListener('click', () => ouvrirVolet('orga'));
 let reunionEnCours = false, reunionAffichee = null, attendreCR = false;
 let calmeDepuis = performance.now() / 1000; // dernier instant où le terrain était pris (réunion, tâche)
 const invites = new Set();
+const management = () => EQUIPE.agents.filter((a) => estCheffe(a.id) || a.departement === 'management').map((a) => a.id); // Asmaa et ses managers
 function remplirParticipants() {
-  const raccourcis = [['Le management', () => EQUIPE.agents.filter((a) => a.departement === 'management').map((a) => a.id)],
+  const raccourcis = [['Le management', management],
     ['Tout le monde', () => EQUIPE.agents.map((a) => a.id)], ['Personne', () => []]];
   $('rRaccourcis').replaceChildren(...raccourcis.map(([t, f]) => el('button', { type: 'button', onclick: () => inviter(f(), true) }, t)));
   $('rParticipants').replaceChildren(...EQUIPE.departements.map((d) => el('div', { class: 'equipeR' },
@@ -972,7 +993,7 @@ function inviter(ids, remplacer, oui = true) {
 }
 $('bReunion').addEventListener('click', () => {
   ouvrirVolet('reunion'); chargerReunions();
-  if (!invites.size && !reunionEnCours) inviter(EQUIPE.agents.filter((a) => a.departement === 'management').map((a) => a.id), true);
+  if (!invites.size && !reunionEnCours) inviter(management(), true);
   voler(CENTRE, 34);
 });
 $('bVoirSalle').addEventListener('click', () => voler(CENTRE, 28));
@@ -1473,7 +1494,7 @@ function boucle() {
     e.getWorldPosition(posEnseigne);
     const deLaMer = dehors > posEnseigne.length() && cam.position.x * posEnseigne.x + cam.position.z * posEnseigne.z > posEnseigne.x ** 2 + posEnseigne.z ** 2;
     const genant = deLaMer && cam.position.distanceTo(posEnseigne) < 42;
-    e.position.y += ((deLaMer ? BAS_ENSEIGNE : HAUT_ENSEIGNE) - e.position.y) * 0.15;
+    e.position.y += ((deLaMer ? BAS_ENSEIGNE : e.userData.haut) - e.position.y) * 0.15;
     e.material.opacity += ((genant ? 0.06 : 1) - e.material.opacity) * 0.15;
   }
   animerBallons(dt); jouerMatch(dt); tournerLogo(t, cam); animerDecor(t, cam, doux);
