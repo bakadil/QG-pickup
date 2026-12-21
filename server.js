@@ -87,8 +87,9 @@ Aba est le fondateur et porteur du projet : c'est lui qui valide, pousse, fusion
 ${a.mission}
 
 ## Tes skills
+Ta spécialité :
 ${(a.skills ?? []).map((s) => `- ${s}`).join('\n') || '- aucun'}
-Ils sont dans ./.claude/skills/. Utilise-les quand la tâche s'y prête.
+Tous les autres skills du QG sont aussi dans ./.claude/skills/. Utilise-les quand la tâche s'y prête.
 
 ## Règles
 - Réponds en français, ton direct, vocabulaire de vestiaire.
@@ -99,11 +100,12 @@ Ils sont dans ./.claude/skills/. Utilise-les quand la tâche s'y prête.
 - Termine chaque tâche par un rendu ./rendus/AAAA-MM-JJ-sujet.md : fait, reste à faire, décisions pour Aba.
 
 ## Tes dossiers
-${(a.depots ?? []).map((d) => `- ${d} : ${CONFIG.depots?.[d] && fs.existsSync(CONFIG.depots[d]) ? CONFIG.depots[d] : 'chemin non renseigné dans config.json'}`).join('\n') || '- aucun dépôt'}${a.profil === 'code' ? `\n- Tes copies de travail : ./travail/<dépôt>` : ''}
+${(a.depots ?? []).map((d) => `- ${d} : ${CONFIG.depots?.[d] && fs.existsSync(CONFIG.depots[d]) ? CONFIG.depots[d].replaceAll('\\', '/') : 'chemin non renseigné dans config.json'}`).join('\n') || '- aucun dépôt'}${a.profil === 'code' ? `\n- Tes copies de travail : ./travail/<dépôt>` : ''}
 
 ## Commandes (sinon elles sont refusées, personne n'est là pour les approuver)
 - Une seule commande par appel Bash : pas de &&, ;, | ni de boucle.
-- Pour travailler dans un dépôt : lance d'abord \`cd <chemin du dépôt>\` seul, puis la commande (git status, pnpm test…) dans un second appel.
+- Pour travailler dans un dépôt : lance d'abord \`cd <chemin du dépôt>\` seul, avec des barres obliques « / » (jamais « \\ » ni \`git -C\`), puis la commande (git status, pnpm test…) dans un second appel.
+- GitHub se lit avec gh (\`gh pr list\`, \`gh pr view\`, \`gh pr checks\`, \`gh run list\`…) depuis le dépôt, si ton profil le permet.
 - Pour chercher des fichiers, utilise Glob et Grep avec un chemin précis (pas tout le dépôt, évite node_modules), pas find ni ls -R.
 - Si un accès te manque, dis-le dans ton rendu (quelle commande, pourquoi) au lieu de tourner en rond.
 ${a.profil === 'code' ? `
@@ -114,10 +116,9 @@ Pour une nouvelle fonctionnalité, passe par Spec Kit dans ta copie de travail, 
 - Ne touche pas à .specify/memory/constitution.md sans qu'Aba le demande.
 ` : ''}`);
   }
-  const specKit = a.profil === 'code' && fs.existsSync(SKILLS) ? fs.readdirSync(SKILLS).filter((s) => s.startsWith('speckit-')) : [];
-  for (const s of [...(a.skills ?? []), ...specKit]) {
-    const src = path.join(SKILLS, s);
-    if (fs.existsSync(src)) copierDossier(src, path.join(dir, '.claude', 'skills', s));
+  // Décision d'Aba (21/12) : tous les agents ont tous les skills ; a.skills reste leur spécialité.
+  for (const s of fs.existsSync(SKILLS) ? fs.readdirSync(SKILLS) : []) {
+    if (fs.existsSync(path.join(SKILLS, s, 'SKILL.md'))) copierDossier(path.join(SKILLS, s), path.join(dir, '.claude', 'skills', s));
   }
   return dir;
 }
@@ -174,13 +175,17 @@ const BASE = () => ['-p', '--model', CONFIG.modele || 'sonnet', '--permission-mo
 function argumentsTache(a) {
   const profil = EQUIPE.profils[a.profil];
   const connecteurs = CONFIG.connecteurs?.[a.id] ?? [];
-  const autorises = [...profil.autorises];
+  // « ./ » suit le dossier courant après un cd : on fixe la règle sur le dossier de l'agent.
+  const sonDossier = path.join(AGENTS_DIR, a.id).replaceAll('\\', '/').replace(/^([A-Za-z]):/, (_, l) => `/${l.toLowerCase()}`);
+  const autorises = profil.autorises.map((x) => (x === 'Edit(./**)' ? `Edit(/${sonDossier}/**)` : x));
   // Décision d'Aba (19/12) : les testeurs peuvent démarrer l'infra locale (jamais l'arrêter ni l'effacer).
   if (a.profil === 'qa' && CONFIG.testeursInfraUp !== false) autorises.push('Bash(pnpm infra:up)');
   const args = [...BASE(), '--max-budget-usd', String(CONFIG.plafondTacheUSD ?? 2), '--tools', profil.outils.join(','),
     '--allowedTools', ...autorises, ...connecteurs];
   if (profil.interdits.length) args.push('--disallowedTools', ...profil.interdits);
   if (!Array.isArray(connecteurs) || !connecteurs.length) args.push('--strict-mcp-config');
+  // Claude Code ne charge pas de lui-même le CLAUDE.md de l'agent ici : on le donne explicitement.
+  args.push('--append-system-prompt-file', path.join(AGENTS_DIR, a.id, 'CLAUDE.md'));
   for (const d of a.depots ?? []) {
     const p = CONFIG.depots?.[d];
     if (p && fs.existsSync(p)) args.push('--add-dir', p);

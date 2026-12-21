@@ -2,13 +2,14 @@
   "repartiteur": "ines",
   "profils": {
     "lecture": {
-      "description": "Lit les dépôts et le web, écrit seulement dans son dossier.",
+      "description": "Lit les 4 dépôts, git et GitHub (PR, CI) et le web, écrit seulement dans son dossier.",
       "outils": [
         "Read",
         "Grep",
         "Glob",
         "Write",
         "Edit",
+        "Bash",
         "WebSearch",
         "WebFetch",
         "Skill"
@@ -17,32 +18,107 @@
         "Edit(./**)",
         "WebSearch",
         "WebFetch",
-        "Skill"
+        "Skill",
+        "Bash(cd *)",
+        "Bash(git status*)",
+        "Bash(git log*)",
+        "Bash(git diff*)",
+        "Bash(git show*)",
+        "Bash(git branch)",
+        "Bash(git branch -a*)",
+        "Bash(git branch -r*)",
+        "Bash(git branch -vv)",
+        "Bash(git branch --list*)",
+        "Bash(git rev-parse*)",
+        "Bash(git worktree list*)",
+        "Bash(git remote -v)",
+        "Bash(git fetch origin)",
+        "Bash(gh pr list*)",
+        "Bash(gh pr view*)",
+        "Bash(gh pr diff*)",
+        "Bash(gh pr checks*)",
+        "Bash(gh issue list*)",
+        "Bash(gh issue view*)",
+        "Bash(gh run list*)",
+        "Bash(gh run view*)"
       ],
       "interdits": [
         "Read(**/.env*)",
-        "Bash"
+        "Bash(git push*)",
+        "Bash(git reset*)",
+        "Bash(git rebase*)",
+        "Bash(git clean*)",
+        "Bash(git checkout main*)",
+        "Bash(git branch -d*)",
+        "Bash(git branch -D*)",
+        "Bash(git -c*)",
+        "Bash(rm *)",
+        "Bash(del *)",
+        "Bash(rmdir *)",
+        "Bash(docker *)",
+        "Bash(pnpm infra:down*)",
+        "Bash(pnpm api:seed:reset*)",
+        "Bash(curl *)",
+        "Bash(npx *)",
+        "Bash(pnpm dlx*)",
+        "Bash(git commit*)",
+        "Bash(git add*)",
+        "Bash(git *--output*)"
       ]
     },
     "lecture-stricte": {
-      "description": "Lit les dépôts, écrit seulement ses rendus. Pas de web.",
+      "description": "Lit les 4 dépôts et git, écrit seulement ses rendus. Pas de web.",
       "outils": [
         "Read",
         "Grep",
         "Glob",
         "Write",
         "Edit",
+        "Bash",
         "Skill"
       ],
       "autorises": [
         "Edit(./**)",
-        "Skill"
+        "Skill",
+        "Bash(cd *)",
+        "Bash(git status*)",
+        "Bash(git log*)",
+        "Bash(git diff*)",
+        "Bash(git show*)",
+        "Bash(git branch)",
+        "Bash(git branch -a*)",
+        "Bash(git branch -r*)",
+        "Bash(git branch -vv)",
+        "Bash(git branch --list*)",
+        "Bash(git rev-parse*)",
+        "Bash(git worktree list*)",
+        "Bash(git remote -v)",
+        "Bash(git fetch origin)"
       ],
       "interdits": [
         "Read(**/.env*)",
-        "Bash",
         "WebFetch",
-        "WebSearch"
+        "WebSearch",
+        "Bash(git push*)",
+        "Bash(git reset*)",
+        "Bash(git rebase*)",
+        "Bash(git clean*)",
+        "Bash(git checkout main*)",
+        "Bash(git branch -d*)",
+        "Bash(git branch -D*)",
+        "Bash(git -c*)",
+        "Bash(rm *)",
+        "Bash(del *)",
+        "Bash(rmdir *)",
+        "Bash(docker *)",
+        "Bash(pnpm infra:down*)",
+        "Bash(pnpm api:seed:reset*)",
+        "Bash(curl *)",
+        "Bash(npx *)",
+        "Bash(pnpm dlx*)",
+        "Bash(git commit*)",
+        "Bash(git add*)",
+        "Bash(git *--output*)"
       ]
     },
     "audit": {
@@ -75,7 +151,19 @@
         "Bash(git rev-parse*)",
         "Bash(git worktree list*)",
         "Bash(node --version)",
-        "Bash(pnpm --version)"
+        "Bash(pnpm --version)",
+        "Bash(git branch -r*)",
+        "Bash(git branch -vv)",
+        "Bash(git remote -v)",
+        "Bash(git fetch origin)",
+        "Bash(gh pr list*)",
+        "Bash(gh pr view*)",
+        "Bash(gh pr diff*)",
+        "Bash(gh pr checks*)",
+        "Bash(gh issue list*)",
+        "Bash(gh issue view*)",
+        "Bash(gh run list*)",
+        "Bash(gh run view*)"
       ],
       "interdits": [
         "Read(**/.env*)",
@@ -97,7 +185,8 @@
         "Bash(npx *)",
         "Bash(pnpm dlx*)",
         "Bash(git commit*)",
-        "Bash(git add*)"
+        "Bash(git add*)",
+        "Bash(git *--output*)"
       ]
     },
     "code": {
@@ -143,7 +232,19 @@
         "Bash(git switch qg/*)",
         "Bash(.specify/scripts/bash/*)",
         "Bash(bash .specify/scripts/bash/*)",
-        "Bash(mkdir -p specs/*)"
+        "Bash(mkdir -p specs/*)",
+        "Bash(git branch -r*)",
+        "Bash(git branch -vv)",
+        "Bash(git remote -v)",
+        "Bash(git fetch origin)",
+        "Bash(gh pr list*)",
+        "Bash(gh pr view*)",
+        "Bash(gh pr diff*)",
+        "Bash(gh pr checks*)",
+        "Bash(gh issue list*)",
+        "Bash(gh issue view*)",
+        "Bash(gh run list*)",
+        "Bash(gh run view*)"
       ],
       "interdits": [
         "Read(**/.env*)",
@@ -163,7 +264,8 @@
         "Bash(pnpm api:seed:reset*)",
         "Bash(curl *)",
         "Bash(npx *)",
-        "Bash(pnpm dlx*)"
+        "Bash(pnpm dlx*)",
+        "Bash(git *--output*)"
       ]
     },
     "qa": {
@@ -203,7 +305,19 @@
         "Bash(pnpm api:migrate)",
         "Bash(pnpm api:seed)",
         "Bash(pnpm exec playwright test*)",
-        "Bash(pnpm exec vitest*)"
+        "Bash(pnpm exec vitest*)",
+        "Bash(git branch -r*)",
+        "Bash(git branch -vv)",
+        "Bash(git remote -v)",
+        "Bash(git fetch origin)",
+        "Bash(gh pr list*)",
+        "Bash(gh pr view*)",
+        "Bash(gh pr diff*)",
+        "Bash(gh pr checks*)",
+        "Bash(gh issue list*)",
+        "Bash(gh issue view*)",
+        "Bash(gh run list*)",
+        "Bash(gh run view*)"
       ],
       "interdits": [
         "Read(**/.env*)",
@@ -225,7 +339,8 @@
         "Bash(npx *)",
         "Bash(pnpm dlx*)",
         "Bash(git commit*)",
-        "Bash(git add*)"
+        "Bash(git add*)",
+        "Bash(git *--output*)"
       ]
     }
   },
@@ -312,7 +427,10 @@
       "departement": "management",
       "profil": "lecture",
       "depots": [
-        "monorepo"
+        "monorepo",
+        "api",
+        "mobile",
+        "web"
       ],
       "skills": [
         "launch",
@@ -348,7 +466,10 @@
       "departement": "management",
       "profil": "lecture",
       "depots": [
-        "monorepo"
+        "monorepo",
+        "api",
+        "mobile",
+        "web"
       ],
       "skills": [
         "product-marketing",
@@ -365,7 +486,10 @@
       "departement": "management",
       "profil": "lecture",
       "depots": [
-        "monorepo"
+        "monorepo",
+        "api",
+        "mobile",
+        "web"
       ],
       "skills": [
         "marketing-plan",
@@ -383,7 +507,9 @@
       "profil": "code",
       "depots": [
         "mobile",
-        "monorepo"
+        "monorepo",
+        "api",
+        "web"
       ],
       "skills": [
         "expo-router",
@@ -402,7 +528,9 @@
       "profil": "code",
       "depots": [
         "mobile",
-        "monorepo"
+        "monorepo",
+        "api",
+        "web"
       ],
       "skills": [
         "expo-native-ui",
@@ -420,7 +548,9 @@
       "profil": "code",
       "depots": [
         "api",
-        "monorepo"
+        "monorepo",
+        "mobile",
+        "web"
       ],
       "skills": [
         "supabase-postgres-best-practices",
@@ -438,7 +568,9 @@
       "profil": "code",
       "depots": [
         "web",
-        "monorepo"
+        "monorepo",
+        "api",
+        "mobile"
       ],
       "skills": [
         "frontend-design",
@@ -455,7 +587,10 @@
       "departement": "web",
       "profil": "lecture-stricte",
       "depots": [
-        "monorepo"
+        "monorepo",
+        "api",
+        "mobile",
+        "web"
       ],
       "skills": [
         "copywriting",
@@ -472,7 +607,9 @@
       "profil": "code",
       "depots": [
         "mobile",
-        "monorepo"
+        "monorepo",
+        "api",
+        "web"
       ],
       "skills": [
         "eas-app-stores",
@@ -548,7 +685,9 @@
       "profil": "audit",
       "depots": [
         "monorepo",
-        "api"
+        "api",
+        "mobile",
+        "web"
       ],
       "skills": [
         "sharp-edges",
@@ -566,7 +705,9 @@
       "profil": "lecture",
       "depots": [
         "monorepo",
-        "api"
+        "api",
+        "mobile",
+        "web"
       ],
       "skills": [
         "analytics",
@@ -583,7 +724,9 @@
       "profil": "lecture",
       "depots": [
         "api",
-        "monorepo"
+        "monorepo",
+        "mobile",
+        "web"
       ],
       "skills": [
         "supabase-postgres-best-practices",
@@ -620,7 +763,10 @@
       "departement": "audit",
       "profil": "audit",
       "depots": [
-        "monorepo"
+        "monorepo",
+        "api",
+        "mobile",
+        "web"
       ],
       "skills": [
         "eas-app-stores",
@@ -636,7 +782,10 @@
       "departement": "marketing",
       "profil": "lecture",
       "depots": [
-        "monorepo"
+        "monorepo",
+        "api",
+        "mobile",
+        "web"
       ],
       "skills": [
         "aso",
@@ -652,7 +801,10 @@
       "departement": "marketing",
       "profil": "lecture",
       "depots": [
-        "monorepo"
+        "monorepo",
+        "api",
+        "mobile",
+        "web"
       ],
       "skills": [
         "referrals",
@@ -670,7 +822,10 @@
       "departement": "social",
       "profil": "lecture",
       "depots": [
-        "monorepo"
+        "monorepo",
+        "api",
+        "mobile",
+        "web"
       ],
       "skills": [
         "social",
@@ -686,7 +841,10 @@
       "departement": "social",
       "profil": "lecture",
       "depots": [
-        "monorepo"
+        "monorepo",
+        "api",
+        "mobile",
+        "web"
       ],
       "skills": [
         "video",
@@ -702,7 +860,10 @@
       "departement": "social",
       "profil": "lecture",
       "depots": [
-        "monorepo"
+        "monorepo",
+        "api",
+        "mobile",
+        "web"
       ],
       "skills": [
         "copywriting",
@@ -720,7 +881,9 @@
       "profil": "lecture",
       "depots": [
         "monorepo",
-        "mobile"
+        "mobile",
+        "api",
+        "web"
       ],
       "skills": [
         "customer-research",
@@ -739,7 +902,8 @@
       "depots": [
         "monorepo",
         "mobile",
-        "api"
+        "api",
+        "web"
       ],
       "skills": [
         "expo-overview",
@@ -756,7 +920,10 @@
       "departement": "support",
       "profil": "lecture",
       "depots": [
-        "monorepo"
+        "monorepo",
+        "api",
+        "mobile",
+        "web"
       ],
       "skills": [
         "onboarding",

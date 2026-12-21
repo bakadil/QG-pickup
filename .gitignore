@@ -2,3 +2,4 @@ donnees/
 agents/
 config.json
 .env*
+config.json.sauvegarde*
