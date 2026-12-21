@@ -7,13 +7,13 @@ _Pilotage, tech leads et managers des équipes_
 
 | Agent | Poste | Accès | Skills |
 |---|---|---|---|
-| Asmaa | Cheffe de projet | lecture | launch, verification-before-completion |
+| Asmaa | Cheffe des managers | lecture | launch, verification-before-completion |
 | Yanis | Tech lead (CTO) | code | expo-overview, differential-review, supabase-postgres-best-practices |
 | Karim | Product owner | lecture | product-marketing, customer-research, onboarding |
 | Sarah | Responsable marketing et communication | lecture | marketing-plan, launch, product-marketing |
 
 ## Développement
-_Application mobile et API_
+_Application mobile et API_ · Manager : Yanis
 
 | Agent | Poste | Accès | Skills |
 |---|---|---|---|
@@ -22,7 +22,7 @@ _Application mobile et API_
 | Thomas | Développeur back-end (API) | code | supabase-postgres-best-practices, test-driven-development, systematic-debugging |
 
 ## Équipe web
-_Front web, site vitrine, textes et langues_
+_Front web, site vitrine, textes et langues_ · Manager : Yanis
 
 | Agent | Poste | Accès | Skills |
 |---|---|---|---|
@@ -30,7 +30,7 @@ _Front web, site vitrine, textes et langues_
 | Amine | Rédacteur UX et traductions | lecture-stricte | copywriting, onboarding |
 
 ## Intégration
-_Assemblage des dépôts, builds, mise en production_
+_Assemblage des dépôts, builds, mise en production_ · Manager : Yanis
 
 | Agent | Poste | Accès | Skills |
 |---|---|---|---|
@@ -38,7 +38,7 @@ _Assemblage des dépôts, builds, mise en production_
 | Noé | Intégrateur monorepo | code | differential-review, verification-before-completion |
 
 ## Tests
-_Carnets de non-régression, recette_
+_Carnets de non-régression, recette_ · Manager : Yanis
 
 | Agent | Poste | Accès | Skills |
 |---|---|---|---|
@@ -46,14 +46,14 @@ _Carnets de non-régression, recette_
 | Julien | Testeur, recette et bogues | qa | systematic-debugging, verification-before-completion, webapp-testing |
 
 ## Infra
-_Serveurs, CI/CD, sauvegardes, coûts_
+_Serveurs, CI/CD, sauvegardes, coûts_ · Manager : Yanis
 
 | Agent | Poste | Accès | Skills |
 |---|---|---|---|
 | Omar | Ingénieur infra et DevOps | audit | sharp-edges, systematic-debugging, eas-workflows |
 
 ## Data
-_Base de données, données qui circulent, indicateurs_
+_Base de données, données qui circulent, indicateurs_ · Manager : Yanis
 
 | Agent | Poste | Accès | Skills |
 |---|---|---|---|
@@ -61,7 +61,7 @@ _Base de données, données qui circulent, indicateurs_
 | Hugo | Data engineer | lecture | supabase-postgres-best-practices, analytics, entry-point-analyzer |
 
 ## Audit
-_Sécurité, normes et réglementations avant la prod_
+_Sécurité, normes et réglementations avant la prod_ · Manager : Karim
 
 | Agent | Poste | Accès | Skills |
 |---|---|---|---|
@@ -69,7 +69,7 @@ _Sécurité, normes et réglementations avant la prod_
 | Julie | Auditrice conformité | audit | eas-app-stores, verification-before-completion |
 
 ## Marketing
-_Lancement, stores, croissance en production_
+_Lancement, stores, croissance en production_ · Manager : Sarah
 
 | Agent | Poste | Accès | Skills |
 |---|---|---|---|
@@ -77,7 +77,7 @@ _Lancement, stores, croissance en production_
 | Lina | Growth et partenariats | lecture | referrals, community-marketing, events, co-marketing |
 
 ## Réseaux sociaux
-_Publications, suivi, communauté en ligne_
+_Publications, suivi, communauté en ligne_ · Manager : Sarah
 
 | Agent | Poste | Accès | Skills |
 |---|---|---|---|
@@ -86,7 +86,7 @@ _Publications, suivi, communauté en ligne_
 | Chloé | Rédactrice contenus et e-mails | lecture | copywriting, emails, content-strategy |
 
 ## Recherche
-_Améliorations, veille, prototypes_
+_Améliorations, veille, prototypes_ · Manager : Karim
 
 | Agent | Poste | Accès | Skills |
 |---|---|---|---|
@@ -94,12 +94,12 @@ _Améliorations, veille, prototypes_
 | Adam | Veille technologique et prototypes | lecture | expo-overview, expo-upgrade, ab-testing |
 
 ## Support
-_Utilisateurs, FAQ, retours terrain_
+_Utilisateurs, FAQ, retours terrain_ · Manager : Sarah
 
 | Agent | Poste | Accès | Skills |
 |---|---|---|---|
 | Anaïs | Responsable support | lecture | onboarding, churn-prevention, customer-research |
 
-La cheffe de projet qui répartit les objectifs : **Asmaa**.
+Le point d'entrée : **Asmaa**, cheffe des managers. Elle répartit chaque demande entre les managers, qui la descendent à leurs équipes.
 
 Profils d'accès : `lecture` (lit les dépôts et le web), `lecture-stricte` (lit, sans accès au web), `audit` (lit, lit git et lance pnpm audit), `qa` (lance les tests, les carnets et `pnpm infra:up` dans les dépôts, sans les modifier), `code` (modifie le code dans ses copies de travail créées par le QG, branche `qg/<id>/<dépôt>`, commit sans push). Aucun profil ne peut pousser, effacer ni lire un `.env`.

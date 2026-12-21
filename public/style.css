@@ -198,3 +198,4 @@ ol.matchs .score{font-family:"Big Shoulders Display",Impact,sans-serif;font-weig
 a.bouton{display:inline-flex;align-items:center;padding:6px 10px;font-size:13px;background:var(--surf2);color:var(--craie);border:2px solid var(--controle);border-radius:4px;text-decoration:none}
 @media (prefers-reduced-motion: reduce){#sStatut.attente::after{animation:none}}
 #salle [hidden]{display:none!important}
+.coeur{color:#FF4F9A;font-family:"Segoe UI Symbol",sans-serif;font-weight:400}

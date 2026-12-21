@@ -62,18 +62,24 @@ function boite(w, h, d, c, x = 0, y = 0, z = 0, o) {
   const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), M(c, o));
   m.position.set(x, y + h / 2, z); m.castShadow = m.receiveShadow = true; return m;
 }
-function texteCanvas(lignes, { couleur = '#F3EDE0', fond = '#16130F', cadre = true, police = 64, largeurMin = 0 } = {}) {
+function texteCanvas(lignes, { couleur = '#F3EDE0', fond = '#16130F', cadre = true, police = 64, largeurMin = 0, coeur = false } = {}) {
   const cv = document.createElement('canvas'), g = cv.getContext('2d');
   const fonte = (p, i) => `${i === 0 ? 900 : 600} ${p}px ${i === 0 ? '"Big Shoulders Display", Impact' : '"Bricolage Grotesque"'}, sans-serif`;
   const tailles = lignes.map((_, i) => (i === 0 ? police : police * 0.5));
   let w = largeurMin;
-  lignes.forEach((l, i) => { g.font = fonte(tailles[i], i); w = Math.max(w, g.measureText(l).width + 40); });
+  lignes.forEach((l, i) => { g.font = fonte(tailles[i], i); w = Math.max(w, g.measureText(l).width + 40 + (coeur && i === 0 ? police * 0.95 : 0)); });
   const h = tailles.reduce((s, t) => s + t * 1.2, 0) + 24;
   cv.width = Math.ceil(w); cv.height = Math.ceil(h);
   if (fond) { g.fillStyle = fond; g.fillRect(0, 0, cv.width, cv.height); }
   if (cadre) { g.strokeStyle = couleur; g.lineWidth = 6; g.strokeRect(3, 3, cv.width - 6, cv.height - 6); }
   let y = 12; g.textBaseline = 'top';
   lignes.forEach((l, i) => { g.font = fonte(tailles[i], i); g.fillStyle = i === 0 ? couleur : '#B9AF9D'; g.fillText(l, 20, y + tailles[i] * 0.1); y += tailles[i] * 1.2; });
+  if (coeur) { // dessiné à la main, juste après le nom
+    g.font = fonte(police, 0); const c = police * 0.36, x = 20 + g.measureText(lignes[0]).width + police * 0.55, h0 = 12 + police * 0.52;
+    g.fillStyle = couleur; g.beginPath(); g.moveTo(x, h0 + c);
+    g.bezierCurveTo(x - c * 1.7, h0 - c * 0.1, x - c * 0.9, h0 - c * 1.3, x, h0 - c * 0.45);
+    g.bezierCurveTo(x + c * 0.9, h0 - c * 1.3, x + c * 1.7, h0 - c * 0.1, x, h0 + c); g.fill();
+  }
   return cv;
 }
 function sprite(cv, hauteur) {
@@ -306,13 +312,45 @@ function buvette(i, n) {
 // ---------- Les personnes ----------
 const gens = new Map(); // id -> état de la personne
 const maillesCliquables = [];
+// Asmaa, la cheffe des managers, a sa propre silhouette : robe cintrée rose, longs cheveux ondulés, serre-tête à nœud.
+// Mêmes repères que les autres (tête à 1,75, épaules à 1,45) pour garder toutes les animations.
+function silhouetteAsmaa(couleur) {
+  const peau = 0xE0A882, cheveux = 0x3A2018, fonce = 0xC22E70;
+  const maille = (geo, c, x, y, z, o) => { const m = new THREE.Mesh(geo, M(c, o)); m.position.set(x, y, z); m.castShadow = true; return m; };
+  const profil = [[0.5, 0.42], [0.47, 0.5], [0.37, 0.72], [0.26, 0.92], [0.2, 1.05], [0.23, 1.17], [0.27, 1.29], [0.25, 1.39], [0.13, 1.46], [0.09, 1.48]].map(([r, y]) => new THREE.Vector2(r, y));
+  const corps = maille(new THREE.LatheGeometry(profil, 28), couleur, 0, 0, 0, { side: THREE.DoubleSide, roughness: 0.65, emissive: couleur, emissiveIntensity: 0.12 });
+  const ceinture = maille(new THREE.CylinderGeometry(0.215, 0.22, 0.07, 24), fonce, 0, 1.05, 0);
+  const cou = maille(new THREE.CylinderGeometry(0.08, 0.09, 0.16, 14), peau, 0, 1.5, 0);
+  const jambes = new THREE.Group();
+  for (const x of [-0.13, 0.13]) jambes.add(maille(new THREE.CylinderGeometry(0.07, 0.055, 0.42, 12), peau, x, 0.28, 0), maille(new THREE.BoxGeometry(0.13, 0.09, 0.26), fonce, x, 0.05, 0.05));
+  const tete = maille(new THREE.SphereGeometry(0.27, 24, 18), peau, 0, 1.75, 0, { roughness: 0.75 });
+  // Les cheveux sont attachés à la tête : une calotte, deux longues mèches et une chevelure qui descend dans le dos.
+  const brun = (geo, x, y, z) => maille(geo, cheveux, x, y, z, { roughness: 0.55 });
+  const calotte = brun(new THREE.SphereGeometry(0.315, 26, 18, 0, Math.PI * 2, 0, Math.PI * 0.5), 0, 0.03, -0.035); calotte.rotation.x = -0.42;
+  const dos = brun(new THREE.SphereGeometry(0.31, 24, 18), 0, -0.24, -0.15); dos.scale.set(1, 1.55, 0.6);
+  tete.add(calotte, dos);
+  for (const s of [-1, 1]) {
+    const meche = new THREE.CatmullRomCurve3([[0.2, 0.17, 0.1], [0.285, -0.02, 0.1], [0.27, -0.2, 0.12], [0.32, -0.36, 0.13], [0.26, -0.52, 0.15]].map(([x, y, z]) => new THREE.Vector3(x * s, y, z)));
+    tete.add(brun(new THREE.TubeGeometry(meche, 20, 0.075, 10), 0, 0, 0), brun(new THREE.SphereGeometry(0.075, 12, 10), 0.26 * s, -0.52, 0.15));
+    tete.add(maille(new THREE.SphereGeometry(0.032, 12, 10), 0x2a1712, 0.095 * s, 0.01, 0.25), maille(new THREE.SphereGeometry(0.036, 12, 10), 0xE8879A, 0.155 * s, -0.075, 0.2));
+    const boucle = maille(new THREE.SphereGeometry(0.085, 14, 10), couleur, 0.17 + 0.075 * s, 0.29, 0.1); boucle.scale.set(1, 0.75, 0.5); boucle.rotation.z = 0.5 * s - 0.4; tete.add(boucle);
+  }
+  const sourire = maille(new THREE.TorusGeometry(0.06, 0.012, 8, 16, Math.PI * 0.8), 0xB5304F, 0, -0.07, 0.252); sourire.rotation.z = Math.PI * 1.1; tete.add(sourire);
+  const serreTete = maille(new THREE.TorusGeometry(0.318, 0.026, 10, 32, Math.PI), couleur, 0, 0.03, 0.03); serreTete.rotation.x = -0.12; tete.add(serreTete);
+  tete.add(maille(new THREE.SphereGeometry(0.04, 10, 8), fonce, 0.17, 0.29, 0.13));
+  const bras = (x) => { const b = new THREE.Mesh(new THREE.CapsuleGeometry(0.058, 0.52, 6, 12), M(peau)); b.geometry.translate(0, -0.3, 0); b.position.set(x, 1.38, 0); b.castShadow = true;
+    const manche = maille(new THREE.SphereGeometry(0.1, 14, 10), couleur, 0, -0.02, 0); b.add(manche); return b; };
+  return { corps, tete, brasG: bras(-0.31), brasD: bras(0.31), details: [ceinture, cou, jambes] };
+}
 function personne(a, dep) {
-  const couleur = hex(dep.couleur), g = new THREE.Group();
-  const corps = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.42, 1.2, 14), M(0x8a7d68)); corps.position.y = 0.85; corps.castShadow = true;
-  const tete = new THREE.Mesh(new THREE.SphereGeometry(0.32, 18, 14), M(couleur, { emissive: couleur, emissiveIntensity: 0.2 })); tete.position.y = 1.75; tete.castShadow = true;
+  const teinte = a.couleur ?? dep.couleur, couleur = hex(teinte), cheffe = a.allure === 'asmaa', g = new THREE.Group();
+  let corps = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.42, 1.2, 14), M(0x8a7d68)); corps.position.y = 0.85; corps.castShadow = true;
+  let tete = new THREE.Mesh(new THREE.SphereGeometry(0.32, 18, 14), M(couleur, { emissive: couleur, emissiveIntensity: 0.2 })); tete.position.y = 1.75; tete.castShadow = true;
   const visiere = boite(0.36, 0.1, 0.16, C.craie, 0, 1.68, 0.27);
-  const brasG = boite(0.14, 0.7, 0.14, 0x8a7d68, -0.48, 0.75, 0), brasD = boite(0.14, 0.7, 0.14, 0x8a7d68, 0.48, 0.75, 0);
+  let brasG = boite(0.14, 0.7, 0.14, 0x8a7d68, -0.48, 0.75, 0), brasD = boite(0.14, 0.7, 0.14, 0x8a7d68, 0.48, 0.75, 0);
   for (const b of [brasG, brasD]) { b.geometry.translate(0, -0.35, 0); b.position.y = 1.45; }
+  const details = [visiere];
+  if (cheffe) { const s = silhouetteAsmaa(couleur); ({ corps, tete, brasG, brasD } = s); details.splice(0, 1, ...s.details); }
   const tasse = boite(0.16, 0.2, 0.16, 0xF3EDE0, 0.48, 0.85, 0.25); tasse.visible = false;
   // Sur le terrain : un pouf et un ordi portable, ouvert devant soi.
   const pouf = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.48, 0.42, 14), M(couleur, { roughness: 0.9 })); pouf.position.set(0, 0.51, -0.12); pouf.visible = false;
@@ -321,15 +359,15 @@ function personne(a, dep) {
   const ecranPortable = boite(0.62, 0.42, 0.03, 0x0d0b09, 0, 0, 0, { emissive: couleur, emissiveIntensity: 0.1 });
   ecranPortable.geometry.translate(0, 0.21, 0); ecranPortable.position.set(0, 0.02, 0.2); ecranPortable.rotation.x = -0.3; portable.add(ecranPortable);
   portable.position.set(0, 0.98, 0.5);
-  g.add(corps, tete, visiere, brasG, brasD, tasse, pouf, portable);
+  g.add(corps, tete, ...details, brasG, brasD, tasse, pouf, portable);
   // Au-dessus de la tête : le prénom, et l'équipe dessous, dans le cadre aux couleurs de l'équipe.
-  const nom = sprite(texteCanvas([a.nom.toUpperCase(), `Équipe ${dep.nom}`], { police: 56, couleur: dep.couleur }), 0.84); nom.position.set(0, 2.62, 0); g.add(nom);
-  const barre = sprite(dessinerBarre(0, dep.couleur), 0.42); barre.position.set(0, 3.3, 0); barre.visible = false; g.add(barre);
-  const bulle = sprite(texteCanvas(['…'], { police: 44 }), 0.55); bulle.position.set(0, 3.8, 0); bulle.visible = false; g.add(bulle);
+  const nom = sprite(texteCanvas([a.nom.toUpperCase(), cheffe ? a.poste : `Équipe ${dep.nom}`], { police: 56, couleur: teinte, coeur: cheffe }), cheffe ? 1 : 0.84); nom.position.set(0, cheffe ? 2.82 : 2.62, 0); g.add(nom);
+  const barre = sprite(dessinerBarre(0, teinte), 0.42); barre.position.set(0, cheffe ? 3.58 : 3.3, 0); barre.visible = false; g.add(barre);
+  const bulle = sprite(texteCanvas(['…'], { police: 44 }), 0.55); bulle.position.set(0, cheffe ? 4.1 : 3.8, 0); bulle.visible = false; g.add(bulle);
   corps.userData.agent = tete.userData.agent = a.id; maillesCliquables.push(corps, tete);
   scene.add(g);
   barre.userData.agent = a.id; maillesCliquables.push(barre);
-  const p = { id: a.id, a, dep, g, tete, brasG, brasD, tasse, barre, bulle, pouf, portable, ecranPortable, mission: null, missionCle: null, lieu: null, couleur: dep.couleur, phase: Math.random() * 6,
+  const p = { id: a.id, a, dep, g, tete, brasG, brasD, tasse, barre, bulle, pouf, portable, ecranPortable, mission: null, missionCle: null, lieu: null, couleur: teinte, phase: Math.random() * 6,
     etat: 'poste', chemin: [], ou: 'poste', place: null, siege: null, progression: 0, travail: null, pauseFin: 0, prochaineIdee: performance.now() / 1000 + hasard(20, 90),
     bulleFin: 0, bulleTexte: '', barreValeur: -1, enReunion: false };
   gens.set(a.id, p);
@@ -575,12 +613,12 @@ function ouvrirAgent(id) {
   const a = EQUIPE.agents.find((x) => x.id === id); if (!a) return;
   const dep = EQUIPE.departements.find((d) => d.id === a.departement);
   ouvrirVolet('panneau'); agentOuvert = a;
-  $('panneau').style.setProperty('--accent', dep.couleur);
-  $('pDept').textContent = `Équipe ${dep.nom} · ${dep.role}`;
-  $('pNom').textContent = a.nom; $('pPoste').textContent = a.poste; $('pMission').textContent = a.mission;
+  $('panneau').style.setProperty('--accent', a.couleur ?? dep.couleur);
+  $('pDept').textContent = estCheffe(a.id) ? 'Point d\'entrée du QG' : `Équipe ${dep.nom} · ${dep.role}`;
+  $('pNom').replaceChildren(...nomCoeur(a)); $('pPoste').textContent = a.poste; $('pMission').textContent = a.mission;
   $('pSkills').replaceChildren(...a.skills.map((s) => el('span', { class: 'puce' }, s)));
   $('pOutils').textContent = `Profil « ${a.profil.id} » : ${a.profil.description} Outils autorisés : ${a.profil.autorises.join(', ')}. Interdits : ${a.profil.interdits.join(', ')}. Dépôts lus : ${a.depots.map((d) => d.id + (d.branche ? '' : ' (chemin à renseigner dans config.json)')).join(', ') || 'aucun'}. Connecteurs : ${a.connecteurs.length ? a.connecteurs.join(', ') : 'aucun'}.`;
-  $('nTache').textContent = `Claude Code travaille seul dans agents/${a.id}/, avec ses outils, ses skills et un plafond de ${etat.plafondTache ?? 2} $. Rien n'est poussé ni envoyé.`;
+  $('nTache').textContent = estCheffe(a.id) ? `${a.nom} ne garde pas la tâche : elle la répartit entre les managers, qui la confient à leurs équipes.` : `Claude Code travaille seul dans agents/${a.id}/, avec ses outils, ses skills et un plafond de ${etat.plafondTache ?? 2} $. Rien n'est poussé ni envoyé.`;
   majEnCours(); afficherFil(); chargerTaches(); onglets([['oDiscuter', 'vDiscuter'], ['oTache', 'vTache']], 'oDiscuter');
 }
 function majEnCours() {
@@ -617,12 +655,15 @@ $('fDiscuter').addEventListener('submit', (e) => {
 });
 $('fTache').addEventListener('submit', async (e) => {
   e.preventDefault(); const consigne = $('tConsigne').value.trim(); if (!consigne) return;
+  if (estCheffe(agentOuvert.id)) { $('tConsigne').value = ''; demander(consigne, e.submitter); return; }
   try { await appel('/api/taches', { agent: agentOuvert.id, consigne }); $('tConsigne').value = ''; direBulle(gens.get(agentOuvert.id), 'Reçu, je m\'y mets', 4); }
   catch (err) { $('listeTaches').prepend(el('li', { class: 'tache' }, el('p', { class: 'res' }, err.message))); }
   chargerTaches(); rafraichir();
 });
 
 const ETATS = { 'en jeu': ['AU TRAVAIL', 'jeu'], 'en attente': ['EN ATTENTE', ''], 'terminée': ['TERMINÉ', 'ok'], 'échec': ['ÉCHEC', 'ko'], 'arrêtée': ['ARRÊTÉ', 'ko'], 'interrompue': ['INTERROMPU', 'ko'], 'refusée': ['REFUSÉ', 'ko'] };
+const estCheffe = (id) => id === EQUIPE.repartiteur;
+const nomCoeur = (a) => (estCheffe(a.id) ? [a.nom, ' ', el('span', { class: 'coeur', 'aria-hidden': 'true' }, '\u2665\uFE0E')] : [a.nom]);
 const nomDe = (id) => EQUIPE.agents.find((a) => a.id === id)?.nom ?? id;
 function vueTache(t, avecNom = false) {
   const [mot, cls] = ETATS[t.etat] ?? [t.etat, ''];
@@ -747,7 +788,7 @@ async function repartir(objectif, bouton) {
   } catch (err) { $('planMessage').textContent = err.message; direBulle(rep, 'Pas de plan', 4); }
   if (bouton) bouton.disabled = false; rafraichir();
 }
-// La demande part au QG : la cheffe de projet analyse, découpe, affecte et lance, sans validation.
+// La demande part au QG : la cheffe des managers briefe les managers, qui affectent à leurs équipes, sans validation.
 let annonceFin = 0;
 function annoncer(texte, bouton) {
   $('annonceTexte').textContent = texte; $('annonce').hidden = false; $('annonceVoir').hidden = !bouton;
@@ -760,8 +801,8 @@ let repartitionEnCours = false;
 async function demander(texte, bouton) {
   const rep = gens.get(EQUIPE.repartiteur);
   if (bouton) bouton.disabled = true;
-  direBulle(rep, 'J\'analyse ta demande…', 120); voler(rep.g.position, 30);
-  annoncer(`${rep.a.nom} analyse ta demande et prépare la répartition…`, false); annonceFin = Infinity;
+  direBulle(rep, 'J\'analyse ta demande…', 180); voler(rep.g.position, 30);
+  annoncer(`${rep.a.nom} analyse ta demande et la répartit entre les managers…`, false); annonceFin = Infinity;
   repartitionEnCours = true;
   try {
     const r = await appel('/api/demande', { texte });
@@ -809,6 +850,7 @@ function carteMission(m) {
     el('div', { class: 'enTete' }, el('span', { class: `etat ${classe}` }, etiquette), el('small', {}, `${heure(m.creee)} · ${SOURCES[m.source] ?? ''} · ${dollars(m.cout)}`)),
     el('h3', {}, m.objectif),
     ...(m.analyse ? [el('p', { class: 'note' }, `Besoin compris : ${m.analyse}`)] : []),
+    ...(m.briefs?.length ? [el('details', {}, el('summary', {}, `${nomDe(EQUIPE.repartiteur)} a briefé ${m.briefs.map((b) => nomDe(b.manager)).join(', ')}`), ...m.briefs.map((b) => el('p', { class: 'note' }, el('strong', {}, `${nomDe(b.manager)} : `), b.brief)))] : []),
     ...(equipes.length ? [el('div', { class: 'puces' }, ...equipes)] : []),
     ...corps,
     ...(m.taches.length ? [el('details', { open: m.etat !== 'terminée' ? '' : null }, el('summary', {}, `Le détail par agent (${m.taches.length})`), ...m.taches.map(carteRendu))] : []));
@@ -825,7 +867,7 @@ function carteRendu(t) {
     return el('button', { type: 'button', class: 'second petit', onclick: async () => { try { window.open(await fichierLocal(t.agent, f.nom), '_blank', 'noopener'); } catch { /* fichier disparu */ } } }, f.nom);
   });
   return el('div', { class: 'rendu' },
-    el('div', { class: 'enTete' }, el('strong', {}, `${a?.nom ?? t.agent} · ${a?.poste ?? ''}`), el('span', { class: `etat ${classe}` }, etiquette)),
+    el('div', { class: 'enTete' }, el('strong', {}, `${a?.nom ?? t.agent} · ${a?.poste ?? ''}${t.responsable && t.responsable !== t.agent ? ` · avec ${nomDe(t.responsable)}` : ''}`), el('span', { class: `etat ${classe}` }, etiquette)),
     el('p', { class: 'consigne' }, t.consigne.length > 220 ? `${t.consigne.slice(0, 219)}…` : t.consigne),
     ...(t.etat === 'en jeu' || t.etat === 'en attente'
       ? [el('div', { class: 'barre' }, el('i', { style: `width:${Math.round(t.progression * 100)}%` })), el('small', {}, t.action || '')]
@@ -839,6 +881,7 @@ $('fRepartir').addEventListener('submit', (e) => { e.preventDefault(); const o =
 $('fPlan').addEventListener('submit', (e) => { e.preventDefault(); lancerPropositions($('plan'), 'p', $('planMessage'), $('tObjectif').value.trim(), 'plan'); });
 $('fDirect').addEventListener('submit', async (e) => {
   e.preventDefault(); const consigne = $('tDirect').value.trim(); if (!consigne) return;
+  if (estCheffe($('sAgent').value)) { $('tDirect').value = ''; demander(consigne, e.submitter); return; }
   try { await appel('/api/taches', { agent: $('sAgent').value, consigne }); $('tDirect').value = ''; direBulle(gens.get($('sAgent').value), 'Reçu, je m\'y mets', 4); }
   catch (err) { $('toutesTaches').prepend(el('li', { class: 'tache' }, el('p', { class: 'res' }, err.message))); }
   chargerToutes(); rafraichir();
@@ -846,13 +889,17 @@ $('fDirect').addEventListener('submit', async (e) => {
 
 // Organigramme
 function remplirOrga() {
-  $('contenuOrga').replaceChildren(...EQUIPE.departements.map((d) => el('section', { class: 'equipeO', style: `--accent:${d.couleur}` },
-    el('h3', { style: `color:${d.couleur}` }, d.nom), el('p', { class: 'role' }, d.role),
-    ...EQUIPE.agents.filter((a) => a.departement === d.id).map((a) => el('div', { class: 'membre' },
-      el('div', {}, el('strong', {}, a.nom), ' · ', a.poste, el('br'), el('small', {}, a.mission)),
+  // De haut en bas : Asmaa, les managers, puis les équipes avec le nom de leur manager.
+  const chef = EQUIPE.agents.find((a) => estCheffe(a.id));
+  const sections = [{ d: { nom: 'Point d\'entrée', role: 'Toutes tes demandes passent par elle', couleur: chef.couleur ?? '#F3EDE0' }, membres: [chef] },
+    ...EQUIPE.departements.map((d) => ({ d, membres: EQUIPE.agents.filter((a) => a.departement === d.id && a !== chef) }))];
+  $('contenuOrga').replaceChildren(...sections.map(({ d, membres }) => el('section', { class: 'equipeO', style: `--accent:${d.couleur}` },
+    el('h3', { style: `color:${d.couleur}` }, d.nom), el('p', { class: 'role' }, `${d.role}${d.manager ? ` · Manager : ${nomDe(d.manager)}` : ''}`),
+    ...membres.map((a) => el('div', { class: 'membre' },
+      el('div', {}, el('strong', {}, ...nomCoeur(a)), ' · ', a.poste, el('br'), el('small', {}, a.mission)),
       el('button', { type: 'button', onclick: () => { ouvrirAgent(a.id); voler(gens.get(a.id).g.position, 24); } }, 'Ouvrir'),
       el('div', { class: 'puces' }, ...a.skills.map((s) => el('span', { class: 'puce' }, s))))))));
-  $('nRepartir').textContent = `Donne un objectif : ${nomDe(EQUIPE.repartiteur)}, la cheffe de projet, propose une tâche pour chaque personne concernée. Tu coches, tu corriges, puis tu lances. Plafond : 0,25 $ pour le plan, puis 2 $ par tâche.`;
+  $('nRepartir').textContent = `Donne un objectif : ${nomDe(EQUIPE.repartiteur)}, la cheffe des managers, le répartit entre les managers, qui proposent les tâches de leurs équipes. Tu coches, tu corriges, puis tu lances. Plafond : 0,25 $ pour Asmaa et 0,25 $ par manager consulté, puis 2 $ par tâche.`;
   $('sAgent').replaceChildren(...EQUIPE.agents.map((a) => el('option', { value: a.id }, `${a.nom} · ${a.poste}`)));
 }
 $('bOrga').addEventListener('click', () => ouvrirVolet('orga'));
@@ -1006,7 +1053,7 @@ function ouvrirSalle(r, nouvelle) {
   if (nouvelle) $('sTexte').focus();
 }
 function fermerSalle() { (salle.fermeeA ??= []).push(salle.id); clearInterval(salle.minuteur); salle.minuteur = null; $('salle').hidden = true; micro.arreter(); voix.taire(); salle.id = null; }
-function couleurDe(id) { const a = EQUIPE.agents.find((x) => x.id === id); return EQUIPE.departements.find((d) => d.id === a?.departement)?.couleur ?? '#857864'; }
+function couleurDe(id) { const a = EQUIPE.agents.find((x) => x.id === id); return a?.couleur ?? EQUIPE.departements.find((d) => d.id === a?.departement)?.couleur ?? '#857864'; }
 function marquerParleur() { for (const s of $('sPresents').children) s.classList.toggle('parle', s.dataset.id === voix.parleur); }
 const mm = (ms) => { const s = Math.max(0, Math.floor(ms / 1000)); return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`; };
 async function majSalle(donnee) {
@@ -1144,7 +1191,7 @@ if (micro.dispo) {
 // ---------- Barre de commande : écrire ou dicter au QG ----------
 function remplirCibles() {
   const rep = EQUIPE.agents.find((a) => a.id === EQUIPE.repartiteur);
-  $('cCible').replaceChildren(el('option', { value: '' }, `${rep.nom} répartit l'objectif`),
+  $('cCible').replaceChildren(el('option', { value: '' }, `${rep.nom} \u2665\uFE0E répartit ta demande`),
     ...EQUIPE.departements.map((d) => el('optgroup', { label: d.nom }, ...EQUIPE.agents.filter((a) => a.departement === d.id).map((a) => el('option', { value: a.id }, `Parler à ${a.nom}`)))));
 }
 $('commande').addEventListener('submit', (e) => {
@@ -1196,6 +1243,7 @@ async function rafraichir() {
         if (w.action && performance.now() / 1000 > p.bulleFin - 0.5 && (p.etat === 'poste' || p.etat === 'collabore')) direBulle(p, w.action, 3.5);
       }
     }
+    for (const id of etat.managersEnPlan ?? []) direBulle(gens.get(id), 'Je répartis à mon équipe…', 3.5);
     for (const f of etat.termineesRecentes) {
       const cle = `${f.agent}-${f.etat}`; if (vusTermines.has(cle)) continue; vusTermines.add(cle); setTimeout(() => vusTermines.delete(cle), 20000);
       const p = gens.get(f.agent); if (!p) continue;
