@@ -1076,9 +1076,17 @@ $('sForm').addEventListener('submit', (e) => { e.preventDefault(); const t = $('
 $('sBSynthese').addEventListener('click', async () => { try { await majSalle(await appel(`/api/reunions/${salle.id}/synthese`, {})); } catch (err) { $('sStatut').textContent = err.message; } });
 $('sTerminer').addEventListener('click', async () => {
   micro.arreter(); voix.taire();
-  try { const r = await appel(`/api/reunions/${salle.id}/terminer`, {}); clearInterval(salle.minuteur); salle.minuteur = setInterval(majSalle, 2000); majSalle(r); rafraichir(); }
+  try {
+    const r = await appel(`/api/reunions/${salle.id}/terminer`, {}); clearInterval(salle.minuteur);
+    leverSeance(); salle.minuteur = setInterval(majSalle, 2000); majSalle(r); rafraichir(); }
   catch (err) { $('sStatut').textContent = err.message; }
 });
+// Fin de la réunion = la séance est levée : chacun retourne à son poste pendant que le compte rendu s'écrit.
+function leverSeance() {
+  for (const id of [...invites]) { invites.delete(id); quitterReunion(gens.get(id)); }
+  for (const a of EQUIPE.agents) { const c = $(`inv-${a.id}`); if (c) c.checked = false; }
+  $('sStatut').textContent = 'Séance levée : chacun retourne à son poste. Le compte rendu s\'écrit…';
+}
 $('sRenvoyer').addEventListener('click', async (e) => { e.target.disabled = true; try { majSalle(await appel(`/api/reunions/${salle.id}/mail`, {})); } catch (err) { $('sMail').textContent = err.message; } e.target.disabled = false; });
 $('sFermer').addEventListener('click', () => { const r = salle.r; fermerSalle(); if (r && !r.compteRendu) return; ouvrirVolet('reunion'); chargerReunions(); });
 $('sVoirTaches').addEventListener('click', () => { const r = salle.r; fermerSalle(); ouvrirVolet('reunion'); if (r) afficherReunion(r); chargerReunions(); $('fProposees').scrollIntoView({ block: 'start' }); });
@@ -1202,7 +1210,7 @@ async function rafraichir() {
     if (Object.keys(etat.agents).length || etat.reunion) calmeDepuis = performance.now() / 1000;
     organiserCercles(etat.agents);
     const r = etat.reunion; const avant = reunionEnCours; reunionEnCours = Boolean(r);
-    if (r) { for (const id of r.participants) if (!invites.has(id)) inviter([id], false, true); }
+    if (r?.etat === 'en cours') { for (const id of r.participants) if (!invites.has(id)) inviter([id], false, true); }
     if (r && salle.id !== r.id && !salle.fermeeA?.includes(r.id)) ouvrirSalle({ id: r.id }, false); // réunion en cours (page rechargée) : la fenêtre revient
     $('bReunion').textContent = reunionEnCours ? 'Réunion en cours…' : 'Réunion';
     $('bCommencer').disabled = reunionEnCours || !invites.size; $('bLever').disabled = reunionEnCours;
