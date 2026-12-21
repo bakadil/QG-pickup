@@ -106,6 +106,7 @@ h3{font-size:24px;margin:16px 0 8px}
 #jContenu .outil{border-color:var(--basket);color:var(--craie2);font-family:ui-monospace,Consolas,monospace;font-size:13px}
 #jContenu .refus{border-color:var(--alerte);color:var(--alerte)}
 
+@media(min-width:1400px){#tableau{max-width:1420px;flex-wrap:nowrap}#tableau .actions{flex-wrap:nowrap}#tableau .actions button{padding:6px 11px;white-space:nowrap}.score{white-space:nowrap}}
 @media(max-width:760px){.score small{display:none}#tableau .actions{margin-left:0;width:100%}.marque{font-size:22px}#commande select{max-width:40%}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 /* Volet ouvert : le tableau et la barre de commande restent à gauche, jamais dessous. */

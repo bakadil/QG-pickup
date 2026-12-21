@@ -2,6 +2,7 @@
 import * as THREE from './vendor/three/three.module.min.js';
 import { OrbitControls } from './vendor/three/OrbitControls.js';
 import { PointerLockControls } from './vendor/three/PointerLockControls.js';
+import { animerDecor, habiller, pelouse, PISTE, planter, poserLogo, R_SENTIER } from './decor.js';
 
 const JETON = document.querySelector('meta[name="qg-jeton"]').content;
 const $ = (id) => document.getElementById(id);
@@ -44,15 +45,15 @@ $('scene').appendChild(R.domElement);
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x0f1416);
 scene.fog = new THREE.Fog(0x0f1416, 170, 420);
-const cam = new THREE.PerspectiveCamera(45, innerWidth / innerHeight, 0.1, 900);
-const VUE_HAUTE = new THREE.Vector3(78, 96, 118);
+const cam = new THREE.PerspectiveCamera(45, innerWidth / innerHeight, 0.3, 900);
+const VUE_HAUTE = new THREE.Vector3(87, 108, 131);
 cam.position.copy(VUE_HAUTE);
 const orbite = new OrbitControls(cam, R.domElement);
 orbite.enableDamping = true; orbite.maxPolarAngle = 1.35; orbite.minDistance = 12; orbite.maxDistance = 240;
 const marche = new PointerLockControls(cam, document.body);
 
-scene.add(new THREE.HemisphereLight(0xffe7c4, 0x2a3238, 1.4));
-const soleil = new THREE.DirectionalLight(0xffc98a, 2.4);
+scene.add(new THREE.HemisphereLight(0xffe7c4, 0x2a3238, 1)); // fin de journée : le logo éclaire le campus
+const soleil = new THREE.DirectionalLight(0xffc98a, 1.8);
 soleil.position.set(-70, 55, 35); soleil.castShadow = true; soleil.shadow.mapSize.set(2048, 2048);
 Object.assign(soleil.shadow.camera, { left: -90, right: 90, top: 90, bottom: -90, far: 260 });
 scene.add(soleil);
@@ -98,7 +99,7 @@ const mer = new THREE.Mesh(new THREE.CircleGeometry(480, 48), M(C.eau, { roughne
 mer.rotation.x = -Math.PI / 2; mer.position.y = -2.2; scene.add(mer);
 const sable = new THREE.Mesh(new THREE.CylinderGeometry(R_ILE + 4, R_ILE + 4, 0.6, 96), M(C.sable)); sable.position.y = -1.2; scene.add(sable);
 const roche = new THREE.Mesh(new THREE.CylinderGeometry(R_ILE + 1, R_ILE - 10, 6, 96), M(0x4a3f33)); roche.position.y = -4; scene.add(roche);
-const sol = new THREE.Mesh(new THREE.CylinderGeometry(R_ILE + 1, R_ILE + 1, 1, 96), M(C.bitume)); sol.position.y = -0.5; sol.receiveShadow = true; scene.add(sol);
+const sol = new THREE.Mesh(new THREE.CylinderGeometry(R_ILE + 1, R_ILE + 1, 1, 96), M(C.bitume)); sol.position.y = -0.5; sol.receiveShadow = true; pelouse(sol, C.bitume); scene.add(sol);
 const route = new THREE.Mesh(new THREE.RingGeometry(R_ROUTE - 3, R_ROUTE + 3, 120), M(C.route)); route.rotation.x = -Math.PI / 2; route.position.y = 0.02; route.receiveShadow = true; scene.add(route);
 for (let i = 0; i < 60; i++) { const a = (i / 60) * Math.PI * 2; const m = boite(0.25, 0.03, 1.6, C.craie, Math.sin(a) * R_ROUTE, 0.02, Math.cos(a) * R_ROUTE); m.rotation.y = a; scene.add(m); }
 
@@ -227,9 +228,9 @@ function dessinerTableau(e) {
 }
 {
   const g = new THREE.Group();
-  g.add(boite(0.6, 12, 0.6, C.poteau, -7, 0, 0)); g.add(boite(0.6, 12, 0.6, C.poteau, 7, 0, 0));
+  g.add(boite(0.6, 7, 0.6, C.poteau, -7, 0, 0)); g.add(boite(0.6, 7, 0.6, C.poteau, 7, 0, 0));
   const ecran = new THREE.Mesh(new THREE.BoxGeometry(16, 8, 0.5), [M(C.surf), M(C.surf), M(C.surf), M(C.surf), new THREE.MeshBasicMaterial({ map: texTab }), M(C.surf)]);
-  ecran.position.y = 15; ecran.castShadow = true; g.add(ecran);
+  ecran.position.y = 10.5; ecran.castShadow = true; g.add(ecran);
   g.position.set(0, 0, -31); scene.add(g);
   obstacles.push({ groupe: g, rects: [[-7.3, -6.7, -0.3, 0.3], [6.7, 7.3, -0.3, 0.3]] });
 }
@@ -237,7 +238,8 @@ function dessinerTableau(e) {
 // ---------- Bâtiments ----------
 const lieux = {}; // id -> { groupe, porteDedans, porteDehors, angle, places: [] }
 // Les enseignes s'effacent quand on regarde un bâtiment de près depuis l'extérieur, pour voir dedans.
-const enseignes = [], posEnseigne = new THREE.Vector3();
+// De face, elles sont au-dessus du panneau de l'équipe ; vues de la mer, elles redescendent (le panneau s'efface).
+const enseignes = [], posEnseigne = new THREE.Vector3(), HAUT_ENSEIGNE = 10.9, BAS_ENSEIGNE = 4.1;
 function coque(w, d, couleur, titre, sousTitre) {
   const h = 1.3, t = 0.3, porte = 3.2, g = new THREE.Group();
   g.add(boite(w, 0.25, d, C.surf));
@@ -249,7 +251,7 @@ function coque(w, d, couleur, titre, sousTitre) {
   g.add(boite(w + 0.1, 0.3, 0.5, couleur, 0, h + 0.25, d / 2 - 0.25));
   g.add(boite(porte, 0.03, 1.2, couleur, 0, 0, d / 2 + 0.7));
   const nom = sprite(texteCanvas([titre.toUpperCase(), ...(sousTitre ? [sousTitre] : [])], { couleur: `#${couleur.toString(16).padStart(6, '0')}` }), sousTitre ? 3.4 : 2.4);
-  nom.position.set(0, h + 2.8, -d / 2); g.add(nom); enseignes.push(nom);
+  nom.position.set(0, HAUT_ENSEIGNE, -d / 2); g.add(nom); enseignes.push(nom);
   return { g, rects, h };
 }
 function poser(id, g, rects, i, n, d) {
@@ -273,6 +275,7 @@ function bureauEquipe(dep, membres, i, n) {
     g.add(ecran);
     return { x, ecran };
   });
+  habiller(dep.id, g, w, d, dep.couleur, rects);
   const lieu = poser(dep.id, g, rects, i, n, d);
   membres.forEach((a, k) => {
     lieu.places.push({ agent: a.id, pos: versMonde(g, postes[k].x, -d / 2 + 2.4), regard: lieu.angle + Math.PI + Math.PI, ecran: postes[k].ecran });
@@ -303,6 +306,7 @@ function buvette(i, n) {
   g.add(boite(1, 1.2, 0.8, 0x222222, -3.5, 1.35, -d / 2 + 1.5, { metalness: 0.6, roughness: 0.4 }));
   for (let k = 0; k < 4; k++) g.add(boite(0.4, 0.3, 0.4, [0xFF6A2B, 0xD5F03C, 0x43B65D, 0xFF7AB6][k], -1 + k * 1.2, 1.35, -d / 2 + 1.5));
   for (const [x, z] of [[-3.5, 1.2], [3.5, 1.2]]) { g.add(boite(1.2, 1.1, 1.2, C.bois, x, 0.25, z)); rects.push([x - 0.6, x + 0.6, z - 0.6, z + 0.6]); }
+  habiller('buvette', g, w, d, '#F2C94C', rects);
   const lieu = poser('buvette', g, rects, i, n, d);
   const spots = [[-4, -1.5, 0], [-2, -1.5, 0], [0, -1.5, 0], [2, -1.5, 0], [4, -1.5, 0], [-3.5, 2.6, Math.PI], [3.5, 2.6, Math.PI], [-2.2, 1.2, -Math.PI / 2], [2.2, 1.2, Math.PI / 2]];
   lieu.sieges = spots.map(([x, z, s]) => ({ pos: versMonde(g, x, z), regard: lieu.angle + Math.PI + s, libre: true }));
@@ -387,13 +391,13 @@ function direBulle(p, texte, duree = 6) {
 }
 
 // ---------- Déplacements ----------
-function arc(a0, a1) {
+function arc(a0, a1, r = R_ROUTE) {
   let da = a1 - a0; while (da > Math.PI) da -= Math.PI * 2; while (da < -Math.PI) da += Math.PI * 2;
   const pts = [], pas = Math.max(1, Math.ceil(Math.abs(da) / 0.16));
-  for (let k = 0; k <= pas; k++) { const a = a0 + (da * k) / pas; pts.push(new THREE.Vector3(Math.sin(a) * R_ROUTE, 0, Math.cos(a) * R_ROUTE)); }
+  for (let k = 0; k <= pas; k++) { const a = a0 + (da * k) / pas; pts.push(new THREE.Vector3(Math.sin(a) * r, 0, Math.cos(a) * r)); }
   return pts;
 }
-function lieuDe(p) { return p.lieu ?? lieux[p.dep.id]; }
+function lieuDe(p) { return p.ou === 'balade' ? lieuLibre(p.g.position) : p.lieu ?? lieux[p.dep.id]; }
 function allerA(p, ou, cible, regard, ensuite, versLieu) {
   const de = lieuDe(p), vers = versLieu ?? lieux[ou === 'poste' ? p.dep.id : ou];
   const chemin = [];
@@ -403,6 +407,38 @@ function allerA(p, ou, cible, regard, ensuite, versLieu) {
   else if (de.terrain) chemin.push(vers.porteDehors, vers.porteDedans, cible);
   else chemin.push(de.porteDedans, de.porteDehors, ...arc(de.angle, vers.angle), vers.porteDehors, vers.porteDedans, cible);
   p.chemin = chemin.map((v) => v.clone()); p.etat = 'marche'; p.ou = ou; p.lieu = vers; p.regardFinal = regard; p.ensuite = ensuite;
+}
+// Les balades : un tour de piste autour du terrain, ou le sentier derrière les bâtiments avec une halte sur un banc.
+// Quelqu'un en balade n'est dans aucun bâtiment : son point de départ se déduit de l'endroit où il se trouve.
+let nbBatiments = 1, bancs = [];
+const passage = (a) => { const s = (Math.PI * 2) / nbBatiments; return (Math.floor(a / s) + 0.5) * s; }; // l'allée la plus proche, entre deux bâtiments
+function lieuLibre(pos) {
+  const r = Math.hypot(pos.x, pos.z), a = Math.atan2(pos.x, pos.z), sur = (b, d) => new THREE.Vector3(Math.sin(b) * d, 0, Math.cos(b) * d);
+  if (r < R_ROUTE - 2.5) return lieuTerrain(pos);
+  if (r < R_ROUTE + 4) return { angle: a, porteDedans: pos.clone(), porteDehors: pos.clone() };
+  const b = passage(a), ecart = r * Math.abs(Math.sin(a - b));
+  if (r > R_SENTIER - 2) return { angle: b, porteDedans: sur(b, R_SENTIER), porteDehors: sur(b, R_ROUTE) };
+  if (ecart < 2) return { angle: b, porteDedans: pos.clone(), porteDehors: sur(b, R_ROUTE) };
+  return Object.values(lieux).filter((l) => l.porteDedans).sort((x, y) => x.porteDedans.distanceTo(pos) - y.porteDedans.distanceTo(pos))[0];
+}
+function partirEnBalade(p, circuit = Math.random() < 0.5 ? 'piste' : 'sentier') {
+  const de = lieuDe(p), chemin = [de.porteDedans, de.porteDehors];
+  let fin = () => rentrer(p);
+  if (circuit === 'piste') {
+    const n = PISTE.length, debut = PISTE.reduce((m, v, i) => (v.distanceTo(de.porteDehors) < PISTE[m].distanceTo(de.porteDehors) ? i : m), 0), sens = Math.random() < 0.5 ? 1 : -1;
+    for (let k = 0; k <= n; k++) chemin.push(PISTE[(((debut + sens * k) % n) + n) % n]);
+  } else {
+    const ecartDe = (b) => { const d = Math.abs(b.angle - de.angle) % (Math.PI * 2); return Math.min(d, Math.PI * 2 - d); };
+    const banc = bancs.filter((b) => b.libre).sort((x, y) => ecartDe(x) - ecartDe(y))[Math.floor(hasard(2, 6))]; if (!banc) return false;
+    const b = passage(de.angle + (Math.random() < 0.5 ? -0.05 : 0.05));
+    chemin.push(...arc(de.angle, b), ...arc(b, banc.angle, R_SENTIER), banc.pos);
+    banc.libre = false; p.siege = banc;
+    fin = () => { p.etat = 'banc'; p.pauseFin = performance.now() / 1000 + hasard(12, 25); };
+  }
+  p.portable.visible = p.pouf.visible = false; p.presse = circuit === 'piste';
+  p.chemin = chemin.map((v) => v.clone()); p.etat = 'marche'; p.ou = 'balade'; p.regardFinal = p.siege?.regard ?? 0; p.ensuite = fin;
+  direBulle(p, circuit === 'piste' ? 'Un tour de piste et je reviens' : 'Je prends l\'air', 4);
+  return true;
 }
 function libererSiege(p) { if (p.siege) { p.siege.libre = true; p.siege = null; } }
 // Où la personne doit être quand elle ne fait rien d'autre : son cercle de mission sur le terrain, ou son bureau.
@@ -433,7 +469,7 @@ function organiserCercles(agentsEtat) {
     } else p.mission = null;
     if (p.enReunion || p.enMatch || maintenant < (p.finiJusqua ?? 0)) continue;
     const cle = p.mission?.cle ?? null;
-    if (cle !== p.missionCle && ['poste', 'collabore', 'arrive'].includes(p.etat)) rentrer(p);
+    if (cle !== p.missionCle && ['poste', 'collabore', 'arrive', 'banc'].includes(p.etat)) rentrer(p);
     else if (cle !== p.missionCle && p.etat === 'marche' && p.ou !== 'buvette') rentrer(p);
   }
 }
@@ -471,7 +507,7 @@ function animer(p, t, dt) {
     return;
   }
   g.position.y = 0;
-  if (p.etat === 'assis' || p.etat === 'collabore') g.position.y = -0.3; // assis sur son pouf
+  if (p.etat === 'assis' || p.etat === 'collabore' || p.etat === 'banc') g.position.y = -0.3; // assis sur son pouf ou sur un banc
   const travaille = p.travail?.etat === 'en jeu' && (p.etat === 'poste' || p.etat === 'collabore');
   if (travaille && !doux.matches) { // il tape au clavier
     p.brasG.rotation.x = -1.1 + Math.sin(t * 18 + p.phase) * 0.15; p.brasD.rotation.x = -1.1 + Math.sin(t * 18 + p.phase + 1.5) * 0.15;
@@ -492,11 +528,12 @@ function vivre(maintenant) {
   if (doux.matches) return;
   for (const p of gens.values()) {
     if (p.enReunion || p.enMatch) continue;
-    if (p.etat === 'pause' && maintenant > p.pauseFin) { rentrer(p); continue; }
+    if ((p.etat === 'pause' || p.etat === 'banc') && maintenant > p.pauseFin) { rentrer(p); continue; }
     if ((p.etat === 'poste' || p.etat === 'arrive' || p.etat === 'collabore') && maintenant > p.prochaineIdee) {
       p.prochaineIdee = maintenant + (p.travail ? hasard(120, 300) : hasard(45, 160));
       const auBar = [...gens.values()].filter((x) => x.ou === 'buvette').length;
       if (auBar < 4 && Math.random() < (p.travail ? 0.25 : 0.45)) allerBuvette(p, p.travail ? hasard(8, 16) : hasard(15, 35));
+      else if (!p.travail && Math.random() < 0.6 && [...gens.values()].filter((x) => x.ou === 'balade').length < 5) partirEnBalade(p);
     }
   }
 }
@@ -509,6 +546,7 @@ async function construire() {
   const ids = [...ORDRE.filter((x) => x === 'buvette' || EQUIPE.departements.some((d) => d.id === x)),
     ...EQUIPE.departements.map((d) => d.id).filter((x) => !ORDRE.includes(x))];
   rondCentral();
+  nbBatiments = ids.length; ({ bancs } = planter(scene, nbBatiments, { rRoute: R_ROUTE, obstacles }));
   ids.forEach((id, i) => {
     if (id === 'buvette') buvette(i, ids.length);
     else { const dep = EQUIPE.departements.find((d) => d.id === id); bureauEquipe(dep, EQUIPE.agents.filter((a) => a.departement === id), i, ids.length); }
@@ -538,7 +576,7 @@ function descendre() {
 }
 function remonter() {
   modeMarche = false; pauseMarche = false; if (marche.isLocked) marche.unlock();
-  orbite.enabled = true; cam.position.copy(VUE_HAUTE); orbite.target.set(0, 0, 0); orbite.update();
+  orbite.enabled = true; cadrer(); reculer(); orbite.target.set(0, 0, 0); orbite.update();
   $('aide').hidden = false; $('infoMarche').hidden = true; $('viseur').hidden = true; $('proche').hidden = true; $('bMarcher').textContent = 'Se promener';
 }
 $('bMarcher').addEventListener('click', () => (modeMarche ? remonter() : descendre()));
@@ -593,8 +631,13 @@ const VOLETS = ['panneau', 'bureau', 'reunion', 'orga', 'resultats', 'matchs'];
 function cadrer() {
   const v = VOLETS.find((id) => !$(id).hidden), l = v ? $(v).offsetWidth : 0;
   document.body.classList.toggle('avecVolet', Boolean(l)); document.body.style.setProperty('--volet', `${l}px`);
-  if (l && innerWidth - l > 360) cam.setViewOffset(innerWidth, innerHeight, l / 2, 0, innerWidth, innerHeight); else cam.clearViewOffset();
+  // En vue d'en haut, on centre aussi entre le tableau et la barre de commande, pour que le logo ne passe pas dessous.
+  const { haut, bas } = zoneLibre(), dx = l && innerWidth - l > 360 ? l / 2 : 0, dy = modeMarche ? 0 : innerHeight * 0.508 - (haut + bas) / 2;
+  if (dx || dy) cam.setViewOffset(innerWidth, innerHeight, dx, dy, innerWidth, innerHeight); else cam.clearViewOffset();
 }
+const zoneLibre = () => ({ haut: $('tableau').getBoundingClientRect().bottom, bas: $('commande').getBoundingClientRect().top || innerHeight }); // barre masquée (petit écran, volet ouvert) : tout est libre
+// Assez de recul pour voir l'île entière et le logo dans l'espace libre (ils occupent 73 % de la hauteur à la distance de base).
+function reculer() { const { haut, bas } = zoneLibre(); cam.position.copy(VUE_HAUTE).multiplyScalar(Math.min(1.35, Math.max(1, (innerHeight * 0.73) / Math.max(200, bas - haut)))); }
 function fermerTout() { for (const id of VOLETS) $(id).hidden = true; agentOuvert = null; cadrer(); }
 function ouvrirVolet(id) { fermerTout(); $(id).hidden = false; cadrer(); }
 document.querySelectorAll('.fermerVolet').forEach((b) => b.addEventListener('click', () => { fermerTout(); if (modeMarche && pauseMarche) marche.lock(); }));
@@ -1283,7 +1326,7 @@ function terrainOccupe() {
   }
   return false;
 }
-const dispo = (p) => !p.enReunion && !p.enMatch && !p.travail && !p.mission && ['poste', 'arrive', 'pause'].includes(p.etat);
+const dispo = (p) => !p.enReunion && !p.enMatch && !p.travail && !p.mission && ['poste', 'arrive', 'pause', 'banc'].includes(p.etat);
 const FORMATIONS = {
   foot: [[-20, 0], [-12, -6], [-12, 6], [-5, 0]], hand: [[-20, 0], [-12, -6], [-12, 6], [-6, 0]],
   basket: [[-14, -5], [-14, 5], [-8, 0]], volley: [[-8, -5], [-8, 5], [-3, 0]],
@@ -1428,10 +1471,12 @@ function boucle() {
   const dehors = cam.position.length();
   for (const e of enseignes) {
     e.getWorldPosition(posEnseigne);
-    const genant = dehors > posEnseigne.length() && cam.position.distanceTo(posEnseigne) < 42;
+    const deLaMer = dehors > posEnseigne.length() && cam.position.x * posEnseigne.x + cam.position.z * posEnseigne.z > posEnseigne.x ** 2 + posEnseigne.z ** 2;
+    const genant = deLaMer && cam.position.distanceTo(posEnseigne) < 42;
+    e.position.y += ((deLaMer ? BAS_ENSEIGNE : HAUT_ENSEIGNE) - e.position.y) * 0.15;
     e.material.opacity += ((genant ? 0.06 : 1) - e.material.opacity) * 0.15;
   }
-  animerBallons(dt); jouerMatch(dt);
+  animerBallons(dt); jouerMatch(dt); tournerLogo(t, cam); animerDecor(t, cam, doux);
   for (const p of gens.values()) { animer(p, t, dt); if (p.bulle.visible && maintenant > p.bulleFin) p.bulle.visible = false; }
   R.render(scene, cam);
 }
@@ -1440,7 +1485,9 @@ addEventListener('resize', () => { cam.aspect = innerWidth / innerHeight; cam.up
 R.setSize(innerWidth, innerHeight);
 
 await document.fonts.load('900 64px "Big Shoulders Display"').catch(() => {});
+const tournerLogo = poserLogo(scene, doux); // après les polices : le logo est écrit avec
 dessinerTableau({});
 await construire();
+cadrer(); reculer();
 rafraichir(); setInterval(rafraichir, 2500);
 boucle();
